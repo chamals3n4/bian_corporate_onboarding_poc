@@ -1,0 +1,8 @@
+[package]
+org = "chamal"
+name = "corporate_onboarding_poc"
+version = "0.1.0"
+distribution = "2201.14.2"
+
+[build-options]
+observabilityIncluded = true
