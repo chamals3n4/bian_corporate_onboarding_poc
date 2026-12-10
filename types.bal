@@ -1,16 +1,26 @@
 import corporate_onboarding_poc.plm;
 
 # What the client sends to start onboarding.
+#
+# + corporateEntityName - Legal name of the corporate entity being onboarded
+# + registrationNumber - Company registration number issued by the registration authority
+# + entityType - Legal structure from the BIAN v14 list, for example "PrivateLimitedCompany"
+# + jurisdictionOfIncorporation - Country or jurisdiction where the entity is incorporated
+# + riskClassification - Customer risk level: "Standard", "Enhanced" or "High"
+# + documentReferences - References to the documents submitted for verification
 public type OnboardingRequest record {|
     string corporateEntityName;
     string registrationNumber;
-    plm:Partylegalstructuretypevalues entityType;   // BIAN list, e.g. "PrivateLimitedCompany"
+    plm:Partylegalstructuretypevalues entityType;
     string jurisdictionOfIncorporation;
-    string riskClassification;                       // "Standard" | "Enhanced" | "High"
+    string riskClassification;
     string[] documentReferences;
 |};
 
 # What we send back.
+#
+# + partyReference - Party reference assigned in Step 1, used by every later step
+# + status - Final status of the onboarding workflow
 public type OnboardingResponse record {|
     string partyReference;
     string status;

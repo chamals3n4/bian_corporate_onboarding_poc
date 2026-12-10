@@ -1,6 +1,8 @@
+import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.plm;
 
 function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|error {
+
     // Step 1: Record Request to Register Party
     plm:PartyRelationshipAdministrativePlan|error registration = registerParty(mapToRegisterParty(req));
     if registration is error {
@@ -8,7 +10,22 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
     }
     string partyId = check extractPartyId(registration);
 
-    // Steps 2–9 will go here, using partyId
+    // Step 3: Verify validity of submitted documents (one BIAN procedure per document)
+    // Step 2 is skipped for now: waiting on where the qualification ID comes from.
+    if req.documentReferences.length() == 0 {
+        return error("Step 3 (Verify Documents) failed: no documents submitted");
+    }
+    foreach string docRef in req.documentReferences {
+        docservices:DocumentServiceProcedure|error verification = verifyDocument(mapToVerifyDocument(partyId, docRef));
+        if verification is error {
+            return error(string `Step 3 (Verify Documents) failed for ${docRef}: ${verification.message()}`);
+        }
+        if !isDocumentVerified(verification) {
+            return error(string `Step 3 (Verify Documents) failed: document ${docRef} was not verified`);
+        }
+    }
 
-    return {partyReference: partyId, status: "STEP_1_COMPLETED"};
+    // Steps 4–9 will go here
+
+    return {partyReference: partyId, status: "STEP_3_COMPLETED"};
 }

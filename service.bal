@@ -1,7 +1,7 @@
 import ballerina/http;
 
-service /api on new http:Listener(servicePort) {
 
+service /api on new http:Listener(servicePort) {
     resource function post corporateCustomerOnboarding(OnboardingRequest req)
             returns OnboardingResponse|http:InternalServerError {
         OnboardingResponse|error result = handleOnboarding(req);

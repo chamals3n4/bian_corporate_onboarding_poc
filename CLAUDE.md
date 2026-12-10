@@ -104,6 +104,20 @@ bal build     # compile
 bal test      # run tests
 bal run       # start the service (port from Config.toml, default 9080)
 ```
+## POC assumptions (BIAN v14 leaves these to the implementation)
+
+BIAN semantic APIs are implementation agnostic: v12, v13 and v14 define no ID field in
+Initiate replies, and v14 has only Retrieve on the Qualification BQ. For the POC we assume
+the following. Each assumption lives in one function so it can be changed in one place.
+
+1. Party ID = `CustomerReference.PartyReference` from the PLM Initiate reply (`extractPartyId`).
+2. Qualification ID = the QualificationType value, e.g. `KYCAssessment` (`qualificationIdFor`).
+3. Steps 6 and 7 use `PUT /PartyLifecycleManagement/{id}/Update` on the Control Record,
+   because v14 has no Update on Qualification.
+4. A document passes Step 3 only if `DocumentServiceOutcome` is "Verified" (`isDocumentVerified`).
+5. Step 3 runs one DocumentServices procedure per submitted document.
+
+Do not change these without updating this section. Confirm each with the mentor.
 
 ## Open questions (confirm with mentor before deciding)
 
