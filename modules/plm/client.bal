@@ -28,4 +28,25 @@ public isolated client class Client {
         request.setPayload(jsonBody, "application/json");
         return self.clientEp->post(resourcePath, request, headers);
     }
+
+    # UpCR Update details about a party life-cycle administrative plan
+    #
+    # + headers - Headers to be sent with the request 
+    # + return - PartyRelationshipAdministrativePlan 
+    resource isolated function put PartyLifecycleManagement/[string partylifecyclemanagementid]/Update(PartyRelationshipAdministrativePlan payload, map<string|string[]> headers = {}) returns PartyRelationshipAdministrativePlan|error {
+        string resourcePath = string `/PartyLifecycleManagement/${getEncodedUri(partylifecyclemanagementid)}/Update`;
+        http:Request request = new;
+        json jsonBody = jsondata:toJson(payload);
+        request.setPayload(jsonBody, "application/json");
+        return self.clientEp->put(resourcePath, request, headers);
+    }
+
+    # ReBQ Retrieve details about a party qualification routine
+    #
+    # + headers - Headers to be sent with the request 
+    # + return - Qualification 
+    resource isolated function get PartyLifecycleManagement/[string partylifecyclemanagementid]/Qualification/[string qualificationid]/Retrieve(map<string|string[]> headers = {}) returns Qualification|error {
+        string resourcePath = string `/PartyLifecycleManagement/${getEncodedUri(partylifecyclemanagementid)}/Qualification/${getEncodedUri(qualificationid)}/Retrieve`;
+        return self.clientEp->get(resourcePath, headers);
+    }
 }

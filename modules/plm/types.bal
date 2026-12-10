@@ -3,16 +3,6 @@
 
 import ballerina/http;
 
-public type Status record {
-    # Specifies the reasons for the status.
-    string StatusReason?;
-    # Date and time at which the range starts. (ISO20022)
-    Datetime StatusDateTime?;
-    Datetimeperiod StatusValidityPeriod?;
-    # Reference to a Party who plays a  specific role in the context of assigning a status.
-    Involvedparty StatusInvolvedPartyReference?;
-};
-
 public type Partyidentification record {
     # >
     # * `Taxidentificationnumber` - Number assigned by a tax authority to an entity.
@@ -40,6 +30,40 @@ public type Task record {
 };
 
 # >
+# * `Valuation` - 
+# * `Matching` - 
+# * `Authorization` - An evaluation whether a party or system is allowed to do something.
+# 
+# The consent given by a participant (or a third party acting on behalf of that participant) in order to transfer funds or securities. (ECB)
+# 
+# Authorization is a mechanism by which a computer system determines whether to allow or deny specific action to a user. Authorization is often controlled by rather complex rules and algorithms, usually specified as part of an access control model. Authorization often follows (and required) authentication, however, authentication and authorization are two separate mechanisms. In rare cases, "authorization" is understood as a process of allowing access, granting permissions or giving approval. Such as "authorization" of a request to join a group. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+# * `Authentication` - An evaluation whether a party or system is what it claims to be.
+# 
+# A security mechanism for verifying: 1) the identity of an individual or other entity (including verification by means of a computer or computer application); and 2) the level of authority of that person or entity (i.e. the ability of that person or entity to perform specific tasks or activities). (ECB)
+# 
+# Authentication is a mechanism by which a computer system checks that the user is really the one she or he claims to be. Authentication can be implemented by a broad variety of mechanisms broadly divided into three categories: something you know, something you have, something you are. Traditionally, authentication is done by the means of by username and password. Authentication is often followed by authorization, however, authentication and authorization are two separate mechanisms. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+# * `QualityAssurance` - 
+# * `Audit` - 
+# * `ComplianceCheck` - 
+# * `FundingCheck` - 
+# * `SuitabilityCheck` - 
+# * `PerformanceCheck` - 
+# * `ImpactAssessment` - 
+# * `RiskAssessment` - 
+# * `Rating` - 
+# * `UnderwritingAssessment` - 
+# * `Qualification` - 
+# * `Verification` - A process establishing that a particular information is correct, while the meaning of "information" and "correct" varies from context to context. When dealing with identity information, this usually means formal verification of identity attributes, checking the schema, identifier uniqueness and referential integrity. However, verification may mean deeper verification, such as checking that the information is true and up-to-date.  (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+# 
+# * `KYCAssessment` - An assessment conducted by businesses and financial institutions to verify and confirm the identity of their customers or clients. The primary purpose of a KYC check is to prevent illegal activities, such as money laundering, terrorist financing, and fraud, by ensuring that customers are who they claim to be.
+# * `PEPAssessment` - A PEP check, or "Politically Exposed Person" check, is an assessment conducted by used by businesses, financial institutions, and government agencies to identify individuals who hold prominent public positions or have significant political influence. The purpose of a PEP check is to assess and manage the potential risks associated with doing business with these individuals, as they may be more susceptible to corruption, money laundering, or other illicit activities.
+# * `AMLAssessment` - An AML (Anti-Money Laundering) check is an assessment conducted by businesses, financial institutions, and other organizations to prevent and detect money laundering and the financing of criminal activities. The main purpose of an AML check is to ensure that financial transactions and business relationships are not being used to disguise the illegal origins of funds.
+# * `EligibilityCheck` - Determines whether a person or case meets the criteria or preconditions to qualify for a benefit, service, or action.
+# * `ExternalAgencyCheck` - 
+# * `EntitlementCheck` - Determines what benefit, amount, or service the person is actually entitled to receive once eligibility is confirmed.
+public type Assessmenttypevalues "Valuation"|"Matching"|"Authorization"|"Authentication"|"QualityAssurance"|"Audit"|"ComplianceCheck"|"FundingCheck"|"SuitabilityCheck"|"PerformanceCheck"|"ImpactAssessment"|"RiskAssessment"|"Rating"|"UnderwritingAssessment"|"Qualification"|"Verification"|"KYCAssessment"|"PEPAssessment"|"AMLAssessment"|"EligibilityCheck"|"ExternalAgencyCheck"|"EntitlementCheck";
+
+# >
 # * `Individual` - 
 # * `CommunityInterestCompany` - 
 # * `CharitableIncorporatedOrganisation` - 
@@ -54,20 +78,86 @@ public type Task record {
 # * `Sole(SoleTrader)` - 
 public type Partylegalstructuretypevalues "Individual"|"CommunityInterestCompany"|"CharitableIncorporatedOrganisation"|"Co-Operative"|"Charity"|"GeneralPartnership"|"LimitedLiabilityPartnership"|"ScottishLimitedPartnership"|"LimitedPartnership"|"PrivateLimitedCompany"|"PublicLimitedCompany"|"Sole(SoleTrader)";
 
-public type Log record {
-    string LogType?;
-    Datetimeperiod LogPeriod?;
-    # Date and time at which the range starts. (ISO20022)
-    Datetime LogDate?;
-    # The identifier of service.
-    Identifier LogIdentification?;
-};
+# >
+# * `Meteredserviceinvoice` - Document is an invoice claiming payment for the supply of metered services, for example gas or electricity supplied to a fixed meter.
+# * `Creditnoterelatedtofinancialadjustment` - Document is a credit note for the final amount settled for a commercial transaction.
+# * `Debitnoterelatedtofinancialadjustment` - Document is a debit note for the final amount settled for a commercial transaction.
+# * `Commercialinvoice` - Document is an invoice.
+# * `Creditnote` - Document is a credit note.
+# * `Debitnote` - Document is a debit note.
+# * `Hireinvoice` - Document is an invoice for the hiring of human resources or renting goods or equipment.
+# * `Selfbilledinvoice` - Document is an invoice issued by the debtor.
+# * `Remittanceadvicemessage` - Document is a remittance advice sent separately from the current transaction.
+# * `Relatedpaymentinstruction` - Document is a linked payment instruction to which the current payment instruction is related, for example, in a cover scenario.
+# * `Commercialcontract` - Document is an agreement between the parties, stipulating the terms and conditions of the delivery of goods or services.
+# * `Foreignexchangedealreference` - Document is a pre-agreed or pre-arranged foreign exchange transaction to which the payment transaction refers.
+# * `Statementofaccount` - Document is a statement of the transactions posted to the debtor's account at the supplier.
+# * `Dispatchadvice` - Document is a dispatch advice.
+# * `Purchaseorder` - Document is a purchase order.
+# * `Structuredcommunicationreference` - Document is a structured communication reference provided by the creditor to identify the referred transaction.
+# * `Billoflading` - Document is a shipping notice.
+# * `Voucher` - Document is an electronic payment document.
+# * `Accountreceivableopenitem` - Document is a payment that applies to a specific source document.
+# * `Tradeservicesutilitytransaction` - Document is a transaction identifier as assigned by the Trade Services Utility.
+# * `Cashierreceipt` - When the Sale system print the Cashier copy of the Payment receipt.
+# * `Customerreceipt` - When the Sale System requires   the POI system to print the Customer receipt.
+# * `Journal` - When the POI or the Sale System wants to store a message on the journal printer or electronic journal of the Sale Terminal (it is sometimes a Sale Logging/Journal Printer).
+# * `Salereceipt` - When the Sale System requires the POI system to print the Sale receipt.
+public type Financialdocumenttypevalues "Meteredserviceinvoice"|"Creditnoterelatedtofinancialadjustment"|"Debitnoterelatedtofinancialadjustment"|"Commercialinvoice"|"Creditnote"|"Debitnote"|"Hireinvoice"|"Selfbilledinvoice"|"Remittanceadvicemessage"|"Relatedpaymentinstruction"|"Commercialcontract"|"Foreignexchangedealreference"|"Statementofaccount"|"Dispatchadvice"|"Purchaseorder"|"Structuredcommunicationreference"|"Billoflading"|"Voucher"|"Accountreceivableopenitem"|"Tradeservicesutilitytransaction"|"Cashierreceipt"|"Customerreceipt"|"Journal"|"Salereceipt";
 
-public type Datetimeperiod record {
+# The outcome of the qualification workstep
+public type Assessment record {
+    # >
+    # * `Valuation` - 
+    # * `Matching` - 
+    # * `Authorization` - An evaluation whether a party or system is allowed to do something.
+    # 
+    # The consent given by a participant (or a third party acting on behalf of that participant) in order to transfer funds or securities. (ECB)
+    # 
+    # Authorization is a mechanism by which a computer system determines whether to allow or deny specific action to a user. Authorization is often controlled by rather complex rules and algorithms, usually specified as part of an access control model. Authorization often follows (and required) authentication, however, authentication and authorization are two separate mechanisms. In rare cases, "authorization" is understood as a process of allowing access, granting permissions or giving approval. Such as "authorization" of a request to join a group. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # * `Authentication` - An evaluation whether a party or system is what it claims to be.
+    # 
+    # A security mechanism for verifying: 1) the identity of an individual or other entity (including verification by means of a computer or computer application); and 2) the level of authority of that person or entity (i.e. the ability of that person or entity to perform specific tasks or activities). (ECB)
+    # 
+    # Authentication is a mechanism by which a computer system checks that the user is really the one she or he claims to be. Authentication can be implemented by a broad variety of mechanisms broadly divided into three categories: something you know, something you have, something you are. Traditionally, authentication is done by the means of by username and password. Authentication is often followed by authorization, however, authentication and authorization are two separate mechanisms. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # * `QualityAssurance` - 
+    # * `Audit` - 
+    # * `ComplianceCheck` - 
+    # * `FundingCheck` - 
+    # * `SuitabilityCheck` - 
+    # * `PerformanceCheck` - 
+    # * `ImpactAssessment` - 
+    # * `RiskAssessment` - 
+    # * `Rating` - 
+    # * `UnderwritingAssessment` - 
+    # * `Qualification` - 
+    # * `Verification` - A process establishing that a particular information is correct, while the meaning of "information" and "correct" varies from context to context. When dealing with identity information, this usually means formal verification of identity attributes, checking the schema, identifier uniqueness and referential integrity. However, verification may mean deeper verification, such as checking that the information is true and up-to-date.  (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # 
+    # * `KYCAssessment` - An assessment conducted by businesses and financial institutions to verify and confirm the identity of their customers or clients. The primary purpose of a KYC check is to prevent illegal activities, such as money laundering, terrorist financing, and fraud, by ensuring that customers are who they claim to be.
+    # * `PEPAssessment` - A PEP check, or "Politically Exposed Person" check, is an assessment conducted by used by businesses, financial institutions, and government agencies to identify individuals who hold prominent public positions or have significant political influence. The purpose of a PEP check is to assess and manage the potential risks associated with doing business with these individuals, as they may be more susceptible to corruption, money laundering, or other illicit activities.
+    # * `AMLAssessment` - An AML (Anti-Money Laundering) check is an assessment conducted by businesses, financial institutions, and other organizations to prevent and detect money laundering and the financing of criminal activities. The main purpose of an AML check is to ensure that financial transactions and business relationships are not being used to disguise the illegal origins of funds.
+    # * `EligibilityCheck` - Determines whether a person or case meets the criteria or preconditions to qualify for a benefit, service, or action.
+    # * `ExternalAgencyCheck` - 
+    # * `EntitlementCheck` - Determines what benefit, amount, or service the person is actually entitled to receive once eligibility is confirmed.
+    Assessmenttypevalues AssessmentType?;
+    string AssessmentMethod?;
+    Schedule AssessmentSchedule?;
+    string AssessmentDescription?;
+    Model AssessmentModel?;
     # Date and time at which the range starts. (ISO20022)
-    Datetime FromDateTime?;
-    # Date and time at which the range starts. (ISO20022)
-    Datetime ToDateTime?;
+    Datetime AssessmentDateTime?;
+    string AssessmentResult?;
+    # Document that provides background or corroborating information regarding an assessment(s).
+    Document AssessmentSupportingDocument?;
+    # Document that provides background or corroborating information regarding an assessment(s).
+    Document AssessmentRepresentingDocument?;
+    # Change that the assessment reveals is needed.
+    string AssessmentRequiredAdjustment?;
+    Requirement AssessmentRequirement?;
+    Date AssessmentExpiryDate?;
+    Status AssessmentStatus?;
+    # The identifier of service.
+    Identifier AssessmentIdentification?;
 };
 
 # >
@@ -93,6 +183,26 @@ public type Datetimeperiod record {
 # * `FulfillmentDate` - 
 # * `EntryDate` - 
 public type Datetimetypevalues "MaturityDate"|"InitiatedDate"|"RequestedDate"|"ExecutedDate"|"OpenDate"|"CloseDate"|"ExpiryDate"|"EffectiveDate"|"CreatingDate"|"ActivationDate"|"DeactivationDate"|"BlockingDate"|"SendingDate"|"ValidFromDate"|"ValidToDate"|"ReceivingDate"|"SigningDate"|"DueDate"|"ValueDate"|"FulfillmentDate"|"EntryDate";
+
+# An identifier that allows to uniquely refer to an instance of an Instruction.
+public type Instructionidentification record {
+    # The identifier of service.
+    Identifier InstructionIdentification?;
+    # >
+    # * `OrderNumber` - 
+    # * `InstructionNumber` - 
+    Instructionidentificationtypevalues InstructionIdentificationType?;
+};
+
+public type Instructiondatetime record {
+    # Date and time at which the range starts. (ISO20022)
+    Datetime InstructionDate?;
+    # >
+    # * `DueDate` - 
+    # * `ExecutionDate` - 
+    # * `FulfillmentDate` - 
+    Instructiondatetimetypevalues InstructionDateType?;
+};
 
 public type PartyRelationshipAdministrativePlan record {
     # Reference to a Party who plays a  specific role in the context of assigning a status.
@@ -126,37 +236,127 @@ public type PartyRelationshipAdministrativePlan record {
 };
 
 # >
+# * `FeeFeature` - This refers to the functionality in a system or platform that manages, calculates, or displays fees associated with specific transactions or services.
+# * `InterestFeature` - This feature calculates and tracks interest earnings or charges on accounts, loans, or investments over time.
+# * `WithdrawalFeature` - The withdraw feature typically refers to an option or functionality that allows users to retrieve or remove something from a system or platform.
+# * `DepositFeature` - This refers to a functionality that allows users to add funds to an account or system, often by transferring money from another source.
+# * `SweepFeature` - 
+# * `LienFeature` - 
+# * `PaymentFeature` - This refers to the functionality that facilitates or tracks the transfer of funds for a purchase or settlement of dues.
+# * `RepaymentFeature` - This feature facilitates or manages the process of paying back borrowed funds, such as loans, credit card balances, or advances.
+# * `LimitFeature` - This feature sets, monitors, or enforces restrictions on the maximum amount that can be accessed, spent, or transacted within a system.
+# * `OverdraftFeature` - This functionality allows users to withdraw more money than what is available in their account balance, often up to a predefined limit.
+# * `StatementFeature` - The statement feature refers to a functionality in banking, finance, or digital platforms that provides users with a detailed record of their transactions or activities over a specific period.
+# * `CurrencyExchangeFeature` - This feature enables users to convert funds from one currency to another at prevailing exchange rates, often within financial or payment platforms.
+# * `PriceFeature` - This feature involves displaying or managing the price of goods, services, or financial instruments within a platform.
+public type Featuretypevalues "FeeFeature"|"InterestFeature"|"WithdrawalFeature"|"DepositFeature"|"SweepFeature"|"LienFeature"|"PaymentFeature"|"RepaymentFeature"|"LimitFeature"|"OverdraftFeature"|"StatementFeature"|"CurrencyExchangeFeature"|"PriceFeature";
+
+# >
 # * `Person` - Human entity, as distinguished from a corporate entity (which is sometimes referred to as an 'artificial person'). ISO20022
 # * `Organisation` - Organised structure that is set up for a particular purpose. For example, a business, government body, department, charity, or financial institution. ISO20022
 public type Partytypevalues "Person"|"Organisation";
 
-# Work documentation, forms and schedules produced and referenced during the analysis
-public type Workproduct record {
+# Result from the verification service request
+public type Instruction record {
+    Instructiondatetime InstructionDate?;
+    # A characteristic of instruction which refers to the LifecycleStatus of instruction (e.g., requested, executed, fulfilled, etc.); 
+    Instructionstatus InstructionStatus?;
+    # An identifier that allows to uniquely refer to an instance of an Instruction.
+    Instructionidentification InstructionIdentification?;
     # >
-    # * `Document` - 
-    # * `WorkingPaper` - 
-    # * `ActivityLog` - 
-    # * `Form` - 
-    # * `File` - File of consolidated notes, evaluations and recommendations for the work task
-    # * `MeetingSchedule` - 
-    # * `MeetingMinute` - 
-    Workproducttypevalues WorkProductType?;
+    # * `PaymentInstruction` - 
+    # * `DeliveryOrder` - 
+    # * `InformationRequest` - 
+    # * `ExchangeInstruction` - 
+    # * `AllocationInstruction` - 
+    # * `MaintenanceInstruction` - 
+    Instructiontypevalues InstructionType?;
+    string InstructionResult?;
+    string InstructionDescription?;
+    Log InstructionLog?;
+    string InstructionPurpose?;
+};
+
+# Document that provides background or corroborating information regarding an assessment(s).
+public type Document record {
     # The identifier of service.
-    Identifier WorkProductIdentifoication?;
+    Identifier DocumentIdentification?;
+    string DocumentVersion?;
+    # >
+    # * `Meteredserviceinvoice` - Document is an invoice claiming payment for the supply of metered services, for example gas or electricity supplied to a fixed meter.
+    # * `Creditnoterelatedtofinancialadjustment` - Document is a credit note for the final amount settled for a commercial transaction.
+    # * `Debitnoterelatedtofinancialadjustment` - Document is a debit note for the final amount settled for a commercial transaction.
+    # * `Commercialinvoice` - Document is an invoice.
+    # * `Creditnote` - Document is a credit note.
+    # * `Debitnote` - Document is a debit note.
+    # * `Hireinvoice` - Document is an invoice for the hiring of human resources or renting goods or equipment.
+    # * `Selfbilledinvoice` - Document is an invoice issued by the debtor.
+    # * `Remittanceadvicemessage` - Document is a remittance advice sent separately from the current transaction.
+    # * `Relatedpaymentinstruction` - Document is a linked payment instruction to which the current payment instruction is related, for example, in a cover scenario.
+    # * `Commercialcontract` - Document is an agreement between the parties, stipulating the terms and conditions of the delivery of goods or services.
+    # * `Foreignexchangedealreference` - Document is a pre-agreed or pre-arranged foreign exchange transaction to which the payment transaction refers.
+    # * `Statementofaccount` - Document is a statement of the transactions posted to the debtor's account at the supplier.
+    # * `Dispatchadvice` - Document is a dispatch advice.
+    # * `Purchaseorder` - Document is a purchase order.
+    # * `Structuredcommunicationreference` - Document is a structured communication reference provided by the creditor to identify the referred transaction.
+    # * `Billoflading` - Document is a shipping notice.
+    # * `Voucher` - Document is an electronic payment document.
+    # * `Accountreceivableopenitem` - Document is a payment that applies to a specific source document.
+    # * `Tradeservicesutilitytransaction` - Document is a transaction identifier as assigned by the Trade Services Utility.
+    # * `Cashierreceipt` - When the Sale system print the Cashier copy of the Payment receipt.
+    # * `Customerreceipt` - When the Sale System requires   the POI system to print the Customer receipt.
+    # * `Journal` - When the POI or the Sale System wants to store a message on the journal printer or electronic journal of the Sale Terminal (it is sometimes a Sale Logging/Journal Printer).
+    # * `Salereceipt` - When the Sale System requires the POI system to print the Sale receipt.
+    Financialdocumenttypevalues DocumentType?;
+    Status DocumentStatus?;
+    # Date and time at which the range starts. (ISO20022)
+    Datetime DocumentDateTime?;
+    # The name of service. 
+    Name DocumentName?;
+    # >
+    # * `CreationDate` - 
+    # * `CapturingDate` - 
+    # * `VersionDate` - 
+    # * `ValueDate` - 
+    # * `IssueDate` - 
+    Documentdatetimetypevalues DocumentDateTimeType?;
+    # Specifies the function of the document. (ISO20022)
+    string DocumentPurpose?;
+    string DocumentFormat?;
+    string DocumentSubject?;
+    string DocumentDescription?;
+    Datetimeperiod DocumentValidityPeriod?;
+};
+
+# A characteristic of service which refers 1) mainly to the function or condition of service. 2) to non-functional features like quality and security
+public type Feature record {
+    # >
+    # * `FeeFeature` - This refers to the functionality in a system or platform that manages, calculates, or displays fees associated with specific transactions or services.
+    # * `InterestFeature` - This feature calculates and tracks interest earnings or charges on accounts, loans, or investments over time.
+    # * `WithdrawalFeature` - The withdraw feature typically refers to an option or functionality that allows users to retrieve or remove something from a system or platform.
+    # * `DepositFeature` - This refers to a functionality that allows users to add funds to an account or system, often by transferring money from another source.
+    # * `SweepFeature` - 
+    # * `LienFeature` - 
+    # * `PaymentFeature` - This refers to the functionality that facilitates or tracks the transfer of funds for a purchase or settlement of dues.
+    # * `RepaymentFeature` - This feature facilitates or manages the process of paying back borrowed funds, such as loans, credit card balances, or advances.
+    # * `LimitFeature` - This feature sets, monitors, or enforces restrictions on the maximum amount that can be accessed, spent, or transacted within a system.
+    # * `OverdraftFeature` - This functionality allows users to withdraw more money than what is available in their account balance, often up to a predefined limit.
+    # * `StatementFeature` - The statement feature refers to a functionality in banking, finance, or digital platforms that provides users with a detailed record of their transactions or activities over a specific period.
+    # * `CurrencyExchangeFeature` - This feature enables users to convert funds from one currency to another at prevailing exchange rates, often within financial or payment platforms.
+    # * `PriceFeature` - This feature involves displaying or managing the price of goods, services, or financial instruments within a platform.
+    Featuretypevalues FeatureType?;
+    # The identifier of service.
+    Identifier FeatureIdentification?;
+    # The name of service. 
+    Name FeatureName?;
+    Status FeatureLifecycleStatus?;
+    string FeatureDescription?;
 };
 
 # The name of service. 
 public type Name record {
     # A name is a word or phrase that constitutes the distinctive designation of a person, place, thing or concept. (UN/CEFAT)
     string Name?;
-};
-
-# Reference to a Party who plays a  specific role in the context of assigning a status.
-public type Involvedparty record {
-    # Reference to a Party who plays a specific role
-    string PartyReference?;
-    # Reference to a specific Role that is played by a Party
-    string InvolvementReference?;
 };
 
 # >
@@ -170,6 +370,12 @@ public type Involvedparty record {
 # * `PartyIsThePowerOfAttorneyForParty` - 
 # * `PartyReceivesBenefitsFromAParty` - 
 public type Party_Partyrelationshiptypevalues "PartyIsParentOfParty"|"PartyIsSubsidiaryOfParty"|"PartyIsCertifiedByParty"|"PartyIsMarriedToParty"|"PartyActsOnBehalfOfParty"|"PartyIsContactPointForParty"|"PartyIsTrustedByParty"|"PartyIsThePowerOfAttorneyForParty"|"PartyReceivesBenefitsFromAParty";
+
+# >
+# * `DueDate` - 
+# * `ExecutionDate` - 
+# * `FulfillmentDate` - 
+public type Instructiondatetimetypevalues "DueDate"|"ExecutionDate"|"FulfillmentDate";
 
 # The identifier of service.
 public type Identifier record {
@@ -218,9 +424,14 @@ public type Industrycode record {
     string Industrycode?;
 };
 
-public type Schedule record {
-    string ScheduleType?;
-};
+# >
+# * `PaymentInstruction` - 
+# * `DeliveryOrder` - 
+# * `InformationRequest` - 
+# * `ExchangeInstruction` - 
+# * `AllocationInstruction` - 
+# * `MaintenanceInstruction` - 
+public type Instructiontypevalues "PaymentInstruction"|"DeliveryOrder"|"InformationRequest"|"ExchangeInstruction"|"AllocationInstruction"|"MaintenanceInstruction";
 
 # Phase that characterizes the course of existence of a party relationship in a specific context.
 public type PartyRelationshipLifecyclePhase record {
@@ -333,3 +544,259 @@ public type Datetime record {
     # * `EntryDate` - 
     Datetimetypevalues DateTimeType?;
 };
+
+# Reference to an external verification source (e.g. for registered address/location verification)
+public type Directory record {
+    string DirectoryVersion?;
+    string DirectoryConfiguration?;
+    Datetimeperiod DirectoryValidPeriod?;
+    Status DirectoryStatus?;
+};
+
+public type Status record {
+    # Specifies the reasons for the status.
+    string StatusReason?;
+    # Date and time at which the range starts. (ISO20022)
+    Datetime StatusDateTime?;
+    Datetimeperiod StatusValidityPeriod?;
+    # Reference to a Party who plays a  specific role in the context of assigning a status.
+    Involvedparty StatusInvolvedPartyReference?;
+};
+
+# >
+# * `Pendingprocessing` - Processing of the instruction is pending.
+# * `Acknowledgedaccepted` - Instruction has been acknowledged and accepted and is validated for further processing.
+# * `Rejected` - Instruction has been rejected.
+# * `Accepted` - Instruction has been accepted and is validated for further processing.
+# * `Completed` - Processing has been completed.
+# * `Notreceived` - No instruction has been received (to be used in a reminder).
+# * `Cancelled` - Instruction has been cancelled.
+# * `Beingcancelled` - Cancel request is being processed.
+# * `Receivedbyissuerorregistrar` - Instruction has been received by Issuer.
+# * `Pending` - Instruction is pending.
+# * `Standinginstruction` - Standing instruction is applied.
+# * `Queued` - Instruction is queued.
+# * `Cancelledbysubcustodian` - Instruction has been cancelled by the agent, for example, due to an event deadline extension.
+# * `Forwarded` - Accepted and sent along the chain.
+public type Instructionstatustypevalues "Pendingprocessing"|"Acknowledgedaccepted"|"Rejected"|"Accepted"|"Completed"|"Notreceived"|"Cancelled"|"Beingcancelled"|"Receivedbyissuerorregistrar"|"Pending"|"Standinginstruction"|"Queued"|"Cancelledbysubcustodian"|"Forwarded";
+
+public type Log record {
+    string LogType?;
+    Datetimeperiod LogPeriod?;
+    # Date and time at which the range starts. (ISO20022)
+    Datetime LogDate?;
+    # The identifier of service.
+    Identifier LogIdentification?;
+};
+
+# >
+# * `OrderNumber` - 
+# * `InstructionNumber` - 
+public type Instructionidentificationtypevalues "OrderNumber"|"InstructionNumber";
+
+public type Datetimeperiod record {
+    # Date and time at which the range starts. (ISO20022)
+    Datetime FromDateTime?;
+    # Date and time at which the range starts. (ISO20022)
+    Datetime ToDateTime?;
+};
+
+# >
+# * `CreationDate` - 
+# * `CapturingDate` - 
+# * `VersionDate` - 
+# * `ValueDate` - 
+# * `IssueDate` - 
+public type Documentdatetimetypevalues "CreationDate"|"CapturingDate"|"VersionDate"|"ValueDate"|"IssueDate";
+
+# >
+# * `ITService` - 
+# * `AdministrativeService` - 
+# * `SystemService` - 
+# * `FinancialService` - 
+# * `InformationService` - 
+# * `BusinessService` - 
+public type Servicetypevalues "ITService"|"AdministrativeService"|"SystemService"|"FinancialService"|"InformationService"|"BusinessService";
+
+# Reference to an external verification service (e.g. to perform background verification checks)
+public type Service record {
+    # The name of service. 
+    Name ServiceName?;
+    # A detailed explanation or commentary of service
+    string ServiceDescription?;
+    # >
+    # * `ITService` - 
+    # * `AdministrativeService` - 
+    # * `SystemService` - 
+    # * `FinancialService` - 
+    # * `InformationService` - 
+    # * `BusinessService` - 
+    Servicetypevalues ServiceType?;
+    # The identifier of service.
+    Identifier ServiceIdentification?;
+    Status ServiceLifecycleStatus?;
+    # A characteristic of service which refers 1) mainly to the function or condition of service. 2) to non-functional features like quality and security
+    Feature ServiceFeature?;
+    # >
+    # * `FeeFeature` - This refers to the functionality in a system or platform that manages, calculates, or displays fees associated with specific transactions or services.
+    # * `InterestFeature` - This feature calculates and tracks interest earnings or charges on accounts, loans, or investments over time.
+    # * `WithdrawalFeature` - The withdraw feature typically refers to an option or functionality that allows users to retrieve or remove something from a system or platform.
+    # * `DepositFeature` - This refers to a functionality that allows users to add funds to an account or system, often by transferring money from another source.
+    # * `SweepFeature` - 
+    # * `LienFeature` - 
+    # * `PaymentFeature` - This refers to the functionality that facilitates or tracks the transfer of funds for a purchase or settlement of dues.
+    # * `RepaymentFeature` - This feature facilitates or manages the process of paying back borrowed funds, such as loans, credit card balances, or advances.
+    # * `LimitFeature` - This feature sets, monitors, or enforces restrictions on the maximum amount that can be accessed, spent, or transacted within a system.
+    # * `OverdraftFeature` - This functionality allows users to withdraw more money than what is available in their account balance, often up to a predefined limit.
+    # * `StatementFeature` - The statement feature refers to a functionality in banking, finance, or digital platforms that provides users with a detailed record of their transactions or activities over a specific period.
+    # * `CurrencyExchangeFeature` - This feature enables users to convert funds from one currency to another at prevailing exchange rates, often within financial or payment platforms.
+    # * `PriceFeature` - This feature involves displaying or managing the price of goods, services, or financial instruments within a platform.
+    Featuretypevalues FeatureType?;
+    # The identifier of service.
+    Identifier FeatureIdentification?;
+    # The name of service. 
+    Name FeatureName?;
+    Status FeatureLifecycleStatus?;
+    string FeatureDescription?;
+};
+
+# Work documentation, forms and schedules produced and referenced during the analysis
+public type Workproduct record {
+    # >
+    # * `Document` - 
+    # * `WorkingPaper` - 
+    # * `ActivityLog` - 
+    # * `Form` - 
+    # * `File` - File of consolidated notes, evaluations and recommendations for the work task
+    # * `MeetingSchedule` - 
+    # * `MeetingMinute` - 
+    Workproducttypevalues WorkProductType?;
+    # The identifier of service.
+    Identifier WorkProductIdentifoication?;
+};
+
+public type Date record {
+    string DateContent?;
+};
+
+# Reference to a Party who plays a  specific role in the context of assigning a status.
+public type Involvedparty record {
+    # Reference to a Party who plays a specific role
+    string PartyReference?;
+    # Reference to a specific Role that is played by a Party
+    string InvolvementReference?;
+};
+
+# Reference to documents used for verification
+public type DocumentDirectoryEntry record {
+    # Identification allowing the retrieval of a document from a Document Directory
+    string DocumentDirectoryEntryIdentification?;
+    # >
+    # * `OpenDate` - 
+    # * `RefreshDate` - 
+    Directoryentrydatetypevalues DirectoryEntryDateType?;
+    Date DirectoryEntryDate?;
+    Status DirectoryEntryStatus?;
+};
+
+public type Requirement record {
+    string RequirementType?;
+};
+
+# A course of action for doing Identity Proofing in the context of executing the Service Domain
+# 
+# A course of action conducted for confirming that an individual's claimed identity is accurate and valid.
+public type Qualification record {
+    # >
+    # * `Valuation` - 
+    # * `Matching` - 
+    # * `Authorization` - An evaluation whether a party or system is allowed to do something.
+    # 
+    # The consent given by a participant (or a third party acting on behalf of that participant) in order to transfer funds or securities. (ECB)
+    # 
+    # Authorization is a mechanism by which a computer system determines whether to allow or deny specific action to a user. Authorization is often controlled by rather complex rules and algorithms, usually specified as part of an access control model. Authorization often follows (and required) authentication, however, authentication and authorization are two separate mechanisms. In rare cases, "authorization" is understood as a process of allowing access, granting permissions or giving approval. Such as "authorization" of a request to join a group. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # * `Authentication` - An evaluation whether a party or system is what it claims to be.
+    # 
+    # A security mechanism for verifying: 1) the identity of an individual or other entity (including verification by means of a computer or computer application); and 2) the level of authority of that person or entity (i.e. the ability of that person or entity to perform specific tasks or activities). (ECB)
+    # 
+    # Authentication is a mechanism by which a computer system checks that the user is really the one she or he claims to be. Authentication can be implemented by a broad variety of mechanisms broadly divided into three categories: something you know, something you have, something you are. Traditionally, authentication is done by the means of by username and password. Authentication is often followed by authorization, however, authentication and authorization are two separate mechanisms. (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # * `QualityAssurance` - 
+    # * `Audit` - 
+    # * `ComplianceCheck` - 
+    # * `FundingCheck` - 
+    # * `SuitabilityCheck` - 
+    # * `PerformanceCheck` - 
+    # * `ImpactAssessment` - 
+    # * `RiskAssessment` - 
+    # * `Rating` - 
+    # * `UnderwritingAssessment` - 
+    # * `Qualification` - 
+    # * `Verification` - A process establishing that a particular information is correct, while the meaning of "information" and "correct" varies from context to context. When dealing with identity information, this usually means formal verification of identity attributes, checking the schema, identifier uniqueness and referential integrity. However, verification may mean deeper verification, such as checking that the information is true and up-to-date.  (ISO/IEC 24760-1:2019 - IT Security and Privacy)
+    # 
+    # * `KYCAssessment` - An assessment conducted by businesses and financial institutions to verify and confirm the identity of their customers or clients. The primary purpose of a KYC check is to prevent illegal activities, such as money laundering, terrorist financing, and fraud, by ensuring that customers are who they claim to be.
+    # * `PEPAssessment` - A PEP check, or "Politically Exposed Person" check, is an assessment conducted by used by businesses, financial institutions, and government agencies to identify individuals who hold prominent public positions or have significant political influence. The purpose of a PEP check is to assess and manage the potential risks associated with doing business with these individuals, as they may be more susceptible to corruption, money laundering, or other illicit activities.
+    # * `AMLAssessment` - An AML (Anti-Money Laundering) check is an assessment conducted by businesses, financial institutions, and other organizations to prevent and detect money laundering and the financing of criminal activities. The main purpose of an AML check is to ensure that financial transactions and business relationships are not being used to disguise the illegal origins of funds.
+    # * `EligibilityCheck` - Determines whether a person or case meets the criteria or preconditions to qualify for a benefit, service, or action.
+    # * `ExternalAgencyCheck` - 
+    # * `EntitlementCheck` - Determines what benefit, amount, or service the person is actually entitled to receive once eligibility is confirmed.
+    Assessmenttypevalues QualificationType?;
+    # Reference to an external verification source (e.g. for registered address/location verification)
+    Directory PublicDirectoryReference?;
+    # Reference to an external verification service (e.g. to perform background verification checks)
+    Service SpecialistAgencyServiceReference?;
+    # The record of a specific verification task
+    Task QualificationTaskRecord?;
+    # Description of the approach taken
+    string QualificationTaskDescription?;
+    # Result from the verification service request
+    Instruction SpecialistAgencyRegulatorServiceRequestResult?;
+    # Reference to documents used for verification
+    DocumentDirectoryEntry DocumentDirectoryEntryInstanceReference?;
+    # Work documentation, forms and schedules produced and referenced during the analysis
+    Workproduct QualificationTaskWorkProducts?;
+    # The outcome of the qualification workstep
+    Assessment QualificationTaskResult?;
+};
+
+public type Schedule record {
+    string ScheduleType?;
+};
+
+public type Model record {
+    # The type or category of model  
+    string ModelType?;
+    # A description of the model that clarifies the intended analysis/insights provided
+    string ModelPurpose?;
+    string ModelVersion?;
+    # The name of service. 
+    Name ModelName?;
+    # Date and time at which the range starts. (ISO20022)
+    Datetime ModelDateAndTime?;
+    Status ModelStatus?;
+};
+
+# A characteristic of instruction which refers to the LifecycleStatus of instruction (e.g., requested, executed, fulfilled, etc.); 
+public type Instructionstatus record {
+    # >
+    # * `Pendingprocessing` - Processing of the instruction is pending.
+    # * `Acknowledgedaccepted` - Instruction has been acknowledged and accepted and is validated for further processing.
+    # * `Rejected` - Instruction has been rejected.
+    # * `Accepted` - Instruction has been accepted and is validated for further processing.
+    # * `Completed` - Processing has been completed.
+    # * `Notreceived` - No instruction has been received (to be used in a reminder).
+    # * `Cancelled` - Instruction has been cancelled.
+    # * `Beingcancelled` - Cancel request is being processed.
+    # * `Receivedbyissuerorregistrar` - Instruction has been received by Issuer.
+    # * `Pending` - Instruction is pending.
+    # * `Standinginstruction` - Standing instruction is applied.
+    # * `Queued` - Instruction is queued.
+    # * `Cancelledbysubcustodian` - Instruction has been cancelled by the agent, for example, due to an event deadline extension.
+    # * `Forwarded` - Accepted and sent along the chain.
+    Instructionstatustypevalues InstructionStatusType?;
+    Status InstructionStatus?;
+};
+
+# >
+# * `OpenDate` - 
+# * `RefreshDate` - 
+public type Directoryentrydatetypevalues "OpenDate"|"RefreshDate";
