@@ -55,3 +55,20 @@ function isDocumentVerified(docservices:DocumentServiceProcedure result) returns
     string? outcome = result.DocumentServiceProcedureDocumentServiceReference?.DocumentServiceOutcome;
     return outcome is string && outcome.toLowerAscii() == "verified";
 }
+
+# Step 2 POC assumption: a qualification's ID is its BIAN check type (e.g. "EligibilityCheck").
+# BIAN v14 does not say how qualification IDs are returned. See CLAUDE.md, POC assumptions.
+#
+# + checkType - the BIAN QualificationType (Assessmenttypevalues)
+# + return - the qualification ID to use in the URL
+function qualificationIdFor(plm:Assessmenttypevalues checkType) returns string => checkType;
+
+# Step 2 result: is the onboarding request eligible to continue?
+# POC assumption: AssessmentResult must be "Eligible" (BIAN v14 gives no fixed list).
+#
+# + qualification - the RetrieveQualification reply
+# + return - true only if the result is "Eligible"
+function isOnboardingRequestEligible(plm:Qualification qualification) returns boolean {
+    string? result = qualification.QualificationTaskResult?.AssessmentResult;
+    return result is string && result.toLowerAscii() == "eligible";
+}

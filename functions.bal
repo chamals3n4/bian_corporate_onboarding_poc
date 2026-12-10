@@ -18,3 +18,12 @@ function verifyDocument(docservices:DocumentServiceProcedure payload)
         returns docservices:DocumentServiceProcedure|error {
     return docServicesClient->/DocumentServices/Initiate.post(payload);
 }
+
+# Step 2: BIAN Party Lifecycle Management - Retrieve Qualification.
+#
+# + partyId - party reference from Step 1
+# + qualificationId - which check routine to read
+# + return - the qualification record, or an error
+function retrieveQualification(string partyId, string qualificationId) returns plm:Qualification|error {
+    return plmClient->/PartyLifecycleManagement/[partyId]/Qualification/[qualificationId]/Retrieve();
+}

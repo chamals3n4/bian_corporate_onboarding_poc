@@ -10,8 +10,16 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
     }
     string partyId = check extractPartyId(registration);
 
+    // Step 2: Analyse and Complete Onboarding Request (eligibility check)
+    plm:Qualification|error qualification = retrieveQualification(partyId, qualificationIdFor("EligibilityCheck"));
+    if qualification is error {
+        return error("Step 2 (Analyse Onboarding Request) failed: " + qualification.message());
+    }
+    if !isOnboardingRequestEligible(qualification) {
+        return error("Step 2 (Analyse Onboarding Request) failed: request is not eligible");
+    }
+
     // Step 3: Verify validity of submitted documents (one BIAN procedure per document)
-    // Step 2 is skipped for now: waiting on where the qualification ID comes from.
     if req.documentReferences.length() == 0 {
         return error("Step 3 (Verify Documents) failed: no documents submitted");
     }
