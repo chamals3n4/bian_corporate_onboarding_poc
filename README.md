@@ -33,15 +33,7 @@ application) and the bank's BIAN services. It does not run the checks itself:
 it orchestrates them. For each step, it calls the right BIAN service, reads the
 result, and moves the onboarding forward to the next step.
 
-```mermaid
-flowchart LR
-    A[Onboarding request] --> B[Onboarding service]
-    B --> C{Step passed?}
-    C -- Yes --> D[Next step]
-    D --> C
-    C -- No --> E[Stop and report the failed step]
-    D -- All steps done --> F[Success response]
-```
+<img src="docs/images/bian-onboarding.png" alt="BIAN corporate customer onboarding workflow" width="700">
 
 Every step follows the same pattern:
 
