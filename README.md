@@ -1,0 +1,229 @@
+# Corporate Customer Onboarding
+
+A proof of concept that automates **corporate customer onboarding** using the
+**BIAN v14** banking standard and **Ballerina**.
+
+When a company asks to become a customer of a bank, the bank runs a defined
+onboarding process before accepting it: registering the company, checking its
+eligibility, verifying its documents, reviewing who owns and runs it, and
+assessing its risk. Each part of this process is handled by a different
+business capability of the bank.
+
+This service implements that process as a **workflow**. It receives the
+company's onboarding request, coordinates the BIAN services involved in each
+step, and passes the results from one step to the next, following the order
+defined in the BIAN business scenario. If a step does not pass, the workflow
+ends at that step and reports why.
+
+## Contents
+
+-   [How it works](#how-it-works)
+-   [The onboarding steps](#the-onboarding-steps)
+-   [About BIAN](#about-bian)
+-   [Project structure](#project-structure)
+-   [Getting started](#getting-started)
+-   [Assumptions](#assumptions)
+-   [Roadmap](#roadmap)
+-   [References](#references)
+
+## How it works
+
+The service sits between the caller (for example, a relationship manager's
+application) and the bank's BIAN services. It does not run the checks itself:
+it orchestrates them. For each step, it calls the right BIAN service, reads the
+result, and moves the onboarding forward to the next step.
+
+```mermaid
+flowchart LR
+    A[Onboarding request] --> B[Onboarding service]
+    B --> C{Step passed?}
+    C -- Yes --> D[Next step]
+    D --> C
+    C -- No --> E[Stop and report the failed step]
+    D -- All steps done --> F[Success response]
+```
+
+Every step follows the same pattern:
+
+1.  **Prepare** the request in the official BIAN format.
+1.  **Call** the matching BIAN service.
+1.  **Read** the reply and keep any results the next steps need.
+1.  **Move on** to the next step, or end the workflow if the step did not pass.
+
+## The onboarding steps
+
+The steps follow the BIAN business scenario *Initiate Corporate Customer
+Onboarding for New Customer*.
+
+| #   | Step                              | BIAN service                   | Status  |
+| --- | --------------------------------- | ------------------------------ | ------- |
+| 1   | Register the company              | Party Lifecycle Management     | Done    |
+| 2   | Check that the request is eligible | Party Lifecycle Management     | Done    |
+| 3   | Verify the submitted documents    | Document Services              | Done    |
+| 4   | Retrieve related parties          | Party Reference Data Directory | Planned |
+| 5   | Retrieve the legal structure      | Legal Entity Directory         | Planned |
+| 6   | Check related parties             | Party Lifecycle Management     | Planned |
+| 7   | Perform customer due diligence    | Party Lifecycle Management     | Planned |
+| 8   | Run the credit process            | Customer Credit Rating         | Planned |
+| 9   | Run the legal process             | Legal Compliance               | Planned |
+
+### What each built step does
+
+**Step 1: Register the company.** Sends the company's name, legal structure,
+and registration number to the bank. The bank opens a record for the company
+and returns its reference (for example, `PTY-001`).
+
+*Stops if:* the service is unavailable or no reference is returned.
+
+**Step 2: Check eligibility.** Reads the bank's eligibility check for the
+company, for example whether the bank serves this type of company.
+
+*Stops if:* the result is not "Eligible".
+
+**Step 3: Verify documents.** Sends each submitted document to the bank's
+document service for verification, one document at a time.
+
+*Stops if:* no documents were submitted, or any document is not "Verified".
+
+## About BIAN
+
+[BIAN](https://bian.org) (Banking Industry Architecture Network) is an industry
+standard that breaks a bank into small business capabilities and gives each one
+a standard API. This project uses **BIAN v14**.
+
+| BIAN term       | Plain meaning                          | Example                               |
+| --------------- | -------------------------------------- | ------------------------------------- |
+| Service Domain  | A department of the bank               | Party Lifecycle Management            |
+| Control Record  | The main record that department keeps  | The company's onboarding record       |
+| Behaviour Qualifier | A section inside that record        | Qualification (the check routines)    |
+| Action Term     | The standard verb of an operation      | Initiate, Retrieve, Update, Evaluate  |
+
+All BIAN data types and API clients in this project are **generated from the
+official BIAN v14 API files**. They are never written by hand, so the code
+always matches the standard.
+
+## Project structure
+
+```
+.
+├── service.bal          # HTTP endpoint that receives onboarding requests
+├── workflow.bal         # Runs the steps in order and stops on failure
+├── mappings.bal         # Converts between our request and BIAN records
+├── functions.bal        # One function per BIAN service call
+├── types.bal            # The request and response formats of this service
+├── config.bal           # Ports and BIAN service addresses
+├── tests/               # Tests for every step, using simulated BIAN replies
+├── modules/             # Generated BIAN clients and types (do not edit)
+├── specs/               # Official BIAN v14 API files used for generation
+└── docs/                # Case study and diagrams
+```
+
+## Getting started
+
+### Prerequisites
+
+-   [Ballerina](https://ballerina.io/downloads/) 2201.14.x (Swan Lake Update 14)
+-   [Visual Studio Code](https://code.visualstudio.com/) with the Ballerina
+    extension (recommended)
+
+### Run the tests
+
+The tests simulate the bank's replies, so no BIAN services are needed.
+
+```shell
+bal test
+```
+
+To hide warnings from the generated BIAN code:
+
+```shell
+bal test 2>&1 | grep -v "undocumented"
+```
+
+### Run the service
+
+```shell
+bal run
+```
+
+The service starts on port `9080`. Send a sample request:
+
+```shell
+curl -X POST localhost:9080/api/corporateCustomerOnboarding \
+  -H "Content-Type: application/json" \
+  -d '{
+    "corporateEntityName": "ABC Pvt Ltd",
+    "registrationNumber": "PV12345",
+    "entityType": "PrivateLimitedCompany",
+    "jurisdictionOfIncorporation": "LK",
+    "riskClassification": "Standard",
+    "documentReferences": ["DOC-001", "DOC-002"]
+  }'
+```
+
+Note: unless BIAN services are running at the configured addresses, the request
+stops at Step 1 with a connection error. This is expected.
+
+A successful response looks like this:
+
+```json
+{
+  "partyReference": "PTY-001",
+  "status": "STEP_3_COMPLETED"
+}
+```
+
+### Configuration
+
+Default settings can be changed in a `Config.toml` file without changing code.
+
+| Setting          | Default                 | Purpose                             |
+| ---------------- | ----------------------- | ----------------------------------- |
+| `servicePort`    | `9080`                  | Port of this service                |
+| `plmUrl`         | `http://localhost:9093` | Party Lifecycle Management service  |
+| `docServicesUrl` | `http://localhost:9095` | Document Services service           |
+
+### Regenerate a BIAN client
+
+To regenerate a client from its BIAN API file:
+
+```shell
+mkdir -p modules/plm
+bal openapi -i specs/PartyLifecycleManagement.yaml --mode client \
+  --operations "Initiate","RetrieveQualification","Update" -o modules/plm
+```
+
+## Assumptions
+
+BIAN describes *what* each operation means, not *how* a bank implements it.
+Some details are left open, so this proof of concept makes the following
+assumptions. Each one lives in a single function and can be changed in one
+place.
+
+1.  The company's reference after Step 1 is returned in
+    `CustomerReference.PartyReference`.
+1.  A check routine is identified by its BIAN check type, for example
+    `EligibilityCheck`.
+1.  Step 2 passes only when the eligibility result is "Eligible".
+1.  Step 3 passes only when every document's outcome is "Verified".
+1.  Step 3 sends one verification request per document.
+1.  Steps 6 and 7 will use the Update operation on the company's record,
+    because BIAN v14 has no update operation for check routines.
+
+## Roadmap
+
+-   [x] Generate BIAN v14 clients for all onboarding services
+-   [x] Steps 1 to 3 with tests
+-   [ ] Steps 4 to 9
+-   [ ] Configurable bank policy, for example required documents and
+    due diligence levels per risk class
+-   [ ] Detailed responses with the results of every step
+-   [ ] Waiting for checks that need manual review (durable workflows)
+-   [ ] Demo environment with simulated BIAN services
+
+## References
+
+-   [BIAN official API files (v14)](https://github.com/bian-official/public)
+-   [BIAN Service Landscape](https://bian.org)
+-   [Ballerina documentation](https://ballerina.io/learn/)
+-   [Ballerina OpenAPI tool](https://ballerina.io/learn/openapi-tool/)
