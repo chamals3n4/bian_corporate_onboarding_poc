@@ -53,9 +53,9 @@ Onboarding for New Customer*.
 | 2   | Check that the request is eligible | Party Lifecycle Management     | Done    |
 | 3   | Verify the submitted documents    | Document Services              | Done    |
 | 4   | Retrieve related parties          | Party Reference Data Directory | Done |
-| 5   | Retrieve the legal structure      | Legal Entity Directory         | Planned |
-| 6   | Check related parties             | Party Lifecycle Management     | Planned |
-| 7   | Perform customer due diligence    | Party Lifecycle Management     | Planned |
+| 5   | Retrieve the legal structure      | Legal Entity Directory         | Done    |
+| 6   | Check related parties             | Party Lifecycle Management     | Done    |
+| 7   | Perform customer due diligence    | Party Lifecycle Management     | Done    |
 | 8   | Run the credit process            | Customer Credit Rating         | Planned |
 | 9   | Run the legal process             | Legal Compliance               | Planned |
 
@@ -76,6 +76,18 @@ company, for example whether the bank serves this type of company.
 document service for verification, one document at a time.
 
 *Stops if:* no documents were submitted, or any document is not "Verified".
+
+**Step 6: Check related parties.** Sends a check to the bank for each related
+party found in Step 4 (for example, a parent company). Passes straight through
+when the company has no related parties.
+
+*Stops if:* any related party's result is not "Clear".
+
+**Step 7: Perform due diligence.** Runs the KYC, PEP and AML assessments
+(Customer Due Diligence). For "Enhanced" or "High" risk companies it also runs
+a risk assessment (Enhanced Due Diligence).
+
+*Stops if:* any assessment's result is not "Clear".
 
 ## About BIAN
 
@@ -161,7 +173,11 @@ A successful response looks like this:
 ```json
 {
   "partyReference": "PTY-001",
-  "status": "STEP_3_COMPLETED"
+  "status": "STEP_7_COMPLETED",
+  "relatedParties": [
+    {"partyReference": "PTY-900", "relationship": "PartyIsParentOfParty"}
+  ],
+  "dueDiligenceLevel": "CDD"
 }
 ```
 
@@ -199,8 +215,16 @@ place.
 1.  Step 2 passes only when the eligibility result is "Eligible".
 1.  Step 3 passes only when every document's outcome is "Verified".
 1.  Step 3 sends one verification request per document.
-1.  Steps 6 and 7 will use the Update operation on the company's record,
-    because BIAN v14 has no update operation for check routines.
+1.  Steps 6 and 7 use the Update operation on the company's record,
+    because BIAN v14 has no update operation for check routines. The kind of
+    check goes in `PartyLife-cycleMaintenanceTaskType` and the bank's answer
+    comes back in `PartyLife-cycleMaintenanceTaskResult`.
+1.  A Step 6 or Step 7 check passes only when its result is "Clear".
+1.  Step 6 sends one check per related party, with task type
+    `RelatedPartyCheck` and task `<relationship>:<party reference>`.
+1.  Step 7 runs Customer Due Diligence (KYC, PEP and AML assessments) for
+    every company, and adds a risk assessment (Enhanced Due Diligence) when
+    the risk class is "Enhanced" or "High".
 
 ## Roadmap
 

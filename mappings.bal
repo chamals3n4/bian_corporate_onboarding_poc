@@ -110,3 +110,60 @@ function matchesRegistration(legalentity:LegalEntityDirectoryEntry entry, string
     string? registered = entry.LegalEntityReference?.OrganisationIdentification?.OrganisationIdentification?.IdentifierValue;
     return registered is string && registered == registrationNumber;
 }
+# Steps 6 and 7 POC assumption: a PLM Update task passes only if its
+# PartyLife-cycleMaintenanceTaskResult is "Clear" (case-insensitive).
+# BIAN v14 gives no fixed list of task results. See CLAUDE.md, POC assumptions.
+#
+# + result - the PLM Update reply
+# + return - true only if the task result is "Clear"
+function isTaskClear(plm:PartyRelationshipAdministrativePlan result) returns boolean {
+    string? taskResult = result.PartyLife\-cycleMaintenanceTaskResult;
+    return taskResult is string && taskResult.toLowerAscii() == "clear";
+}
+
+# Step 6: build one related party check for PLM Update.
+# POC assumption: TaskType is "RelatedPartyCheck" and Task is "<relationship>:<relatedPartyReference>".
+# PartyRelationshipType is set only when the relationship is a valid v14 PLM value.
+#
+# + related - one related party found in Step 4
+# + return - the BIAN PartyRelationshipAdministrativePlan to send
+function mapToRelatedPartyCheck(RelatedParty related) returns plm:PartyRelationshipAdministrativePlan {
+    plm:PartyRelationshipAdministrativePlan plan = {
+        PartyLife\-cycleMaintenanceTaskType: "RelatedPartyCheck",
+        PartyLife\-cycleMaintenanceTask: {Task: string `${related.relationship}:${related.partyReference}`}
+    };
+    plm:Party_Partyrelationshiptypevalues|error relType = related.relationship.ensureType();
+    if relType is plm:Party_Partyrelationshiptypevalues {
+        plan.PartyRelationshipType = relType;
+    }
+    return plan;
+}
+
+# Step 7 POC assumption: Customer Due Diligence (CDD) runs KYC, PEP and AML assessments.
+final plm:Assessmenttypevalues[] & readonly cddAssessments = ["KYCAssessment", "PEPAssessment", "AMLAssessment"];
+
+# Step 7 POC assumption: Enhanced Due Diligence (EDD) adds a RiskAssessment to CDD.
+final plm:Assessmenttypevalues[] & readonly eddAssessments = [...cddAssessments, "RiskAssessment"];
+
+# Step 7 POC assumption: risk classes "Enhanced" and "High" need EDD; all others need CDD.
+#
+# + riskClassification - the risk class from the onboarding request
+# + return - "EDD" for Enhanced or High, otherwise "CDD"
+function dueDiligenceLevelFor(string riskClassification) returns DueDiligenceLevel =>
+    riskClassification == "Enhanced" || riskClassification == "High" ? "EDD" : "CDD";
+
+# Step 7: which assessments to run for a risk class.
+#
+# + riskClassification - the risk class from the onboarding request
+# + return - the CDD list, or the EDD list for Enhanced or High
+function dueDiligenceAssessmentsFor(string riskClassification) returns readonly & plm:Assessmenttypevalues[] =>
+    dueDiligenceLevelFor(riskClassification) == "EDD" ? eddAssessments : cddAssessments;
+
+# Step 7: build one due diligence assessment for PLM Update.
+#
+# + assessment - the BIAN assessment type, e.g. KYCAssessment
+# + return - the BIAN PartyRelationshipAdministrativePlan to send
+function mapToDueDiligenceAssessment(plm:Assessmenttypevalues assessment)
+        returns plm:PartyRelationshipAdministrativePlan => {
+    PartyLife\-cycleMaintenanceTaskType: assessment
+};

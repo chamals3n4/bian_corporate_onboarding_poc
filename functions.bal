@@ -46,3 +46,12 @@ function retrieveAssociation(string partyId, string associationId) returns party
 function retrieveLegalEntity(string legalEntityId) returns legalentity:LegalEntityDirectoryEntry|error {
     return legalEntityClient->/LegalEntityDirectory/[legalEntityId]/Retrieve();
 }
+# Steps 6 and 7: BIAN Party Lifecycle Management - Update (Control Record).
+#
+# + partyId - party reference from Step 1
+# + payload - the task to record (related party check or due diligence assessment)
+# + return - the BIAN reply with the task result, or an error
+function updatePartyLifecycle(string partyId, plm:PartyRelationshipAdministrativePlan payload)
+        returns plm:PartyRelationshipAdministrativePlan|error {
+    return plmClient->/PartyLifecycleManagement/[partyId]/Update.put(payload);
+}

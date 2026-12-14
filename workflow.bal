@@ -57,7 +57,30 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
         return error("Step 5 (Legal Structure) failed: registration number does not match the legal entity record");
     }
 
-    // Steps 6–9 will go here
+    // Step 6: Check Related Parties (one PLM Update per related party from Step 4)
+    foreach RelatedParty related in relatedParties {
+        plm:PartyRelationshipAdministrativePlan|error partyCheck = updatePartyLifecycle(partyId, mapToRelatedPartyCheck(related));
+        if partyCheck is error {
+            return error(string `Step 6 (Related Parties) failed for ${related.partyReference}: ${partyCheck.message()}`);
+        }
+        if !isTaskClear(partyCheck) {
+            return error(string `Step 6 (Related Parties) failed: related party ${related.partyReference} is not clear`);
+        }
+    }
 
-    return {partyReference: partyId, status: "STEP_5_COMPLETED", relatedParties};
+    // Step 7: Perform Customer Due Diligence Assessment (CDD, or EDD for Enhanced/High risk)
+    DueDiligenceLevel dueDiligenceLevel = dueDiligenceLevelFor(req.riskClassification);
+    foreach plm:Assessmenttypevalues assessment in dueDiligenceAssessmentsFor(req.riskClassification) {
+        plm:PartyRelationshipAdministrativePlan|error assessmentResult = updatePartyLifecycle(partyId, mapToDueDiligenceAssessment(assessment));
+        if assessmentResult is error {
+            return error(string `Step 7 (Due Diligence) failed for ${assessment}: ${assessmentResult.message()}`);
+        }
+        if !isTaskClear(assessmentResult) {
+            return error(string `Step 7 (Due Diligence) failed: ${assessment} is not clear`);
+        }
+    }
+
+    // Steps 8–9 will go here
+
+    return {partyReference: partyId, status: "STEP_7_COMPLETED", relatedParties, dueDiligenceLevel};
 }

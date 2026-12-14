@@ -21,11 +21,17 @@ public type OnboardingRequest record {|
 #
 # + partyReference - Party reference assigned in Step 1, used by every later step
 # + status - Final status of the onboarding workflow
+# + relatedParties - Parties linked to the customer, found in Step 4 and checked in Step 6
+# + dueDiligenceLevel - Due diligence level applied in Step 7: "CDD" or "EDD"
 public type OnboardingResponse record {|
     string partyReference;
     string status;
     RelatedParty[] relatedParties;
+    DueDiligenceLevel dueDiligenceLevel;
 |};
+
+# Due diligence level applied in Step 7: Customer Due Diligence or Enhanced Due Diligence.
+public type DueDiligenceLevel "CDD"|"EDD";
 
 # A party linked to the customer, found in Step 4.
 public type RelatedParty record {|

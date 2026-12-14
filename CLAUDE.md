@@ -113,9 +113,14 @@ the following. Each assumption lives in one function so it can be changed in one
 1. Party ID = `CustomerReference.PartyReference` from the PLM Initiate reply (`extractPartyId`).
 2. Qualification ID = the QualificationType value, e.g. `KYCAssessment` (`qualificationIdFor`).
 3. Steps 6 and 7 use `PUT /PartyLifecycleManagement/{id}/Update` on the Control Record,
-   because v14 has no Update on Qualification.
+   because v14 has no Update on Qualification (`updatePartyLifecycle`). The check kind goes in
+   `PartyLife-cycleMaintenanceTaskType`; the outcome comes back in `PartyLife-cycleMaintenanceTaskResult`.
+   Step 6 sends one `RelatedPartyCheck` per related party from Step 4 (`mapToRelatedPartyCheck`).
 4. A document passes Step 3 only if `DocumentServiceOutcome` is "Verified" (`isDocumentVerified`).
 5. Step 3 runs one DocumentServices procedure per submitted document.
+6. A Step 6 or 7 task passes only if its TaskResult is "Clear", case-insensitive (`isTaskClear`).
+7. Step 7: CDD = KYCAssessment + PEPAssessment + AMLAssessment; EDD adds RiskAssessment and applies
+   when riskClassification is "Enhanced" or "High" (`dueDiligenceAssessmentsFor`, `dueDiligenceLevelFor`).
 
 Do not change these without updating this section. Confirm each with the mentor.
 

@@ -22,6 +22,9 @@ test:MockFunction retrieveAssociationMock = new ();
 @test:Mock {functionName: "retrieveLegalEntity"}
 test:MockFunction retrieveLegalEntityMock = new ();
 
+@test:Mock {functionName: "updatePartyLifecycle"}
+test:MockFunction updatePartyLifecycleMock = new ();
+
 // ---------- Sample data ----------
 
 final OnboardingRequest & readonly sampleRequest = {
@@ -79,6 +82,29 @@ final legalentity:LegalEntityDirectoryEntry & readonly otherLegalEntityReply = {
     }
 };
 
+final plm:PartyRelationshipAdministrativePlan & readonly clearReply = {
+    PartyLife\-cycleMaintenanceTaskResult: "Clear"
+};
+
+final plm:PartyRelationshipAdministrativePlan & readonly notClearReply = {
+    PartyLife\-cycleMaintenanceTaskResult: "Referred"
+};
+
+final RelatedParty & readonly parentCompany = {partyReference: "PTY-900", relationship: "PartyIsParentOfParty"};
+
+# A sample request with the given risk class.
+#
+# + riskClassification - the risk class to use
+# + return - the sample request with that risk class
+function requestWithRisk(string riskClassification) returns OnboardingRequest => {
+    corporateEntityName: sampleRequest.corporateEntityName,
+    registrationNumber: sampleRequest.registrationNumber,
+    entityType: sampleRequest.entityType,
+    jurisdictionOfIncorporation: sampleRequest.jurisdictionOfIncorporation,
+    riskClassification,
+    documentReferences: sampleRequest.documentReferences
+};
+
 # Every BIAN call succeeds. Tests change only the call they are testing.
 function stubHappyPath() {
     test:when(registerPartyMock).thenReturn(registeredReply);
@@ -87,6 +113,14 @@ function stubHappyPath() {
     test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty").thenReturn(parentCompanyReply);
     test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyActsOnBehalfOfParty").thenReturn(noAssociateReply);
     test:when(retrieveLegalEntityMock).thenReturn(matchingLegalEntityReply);
+    test:when(updatePartyLifecycleMock).thenReturn(clearReply);
+    // Argument-specific stubs outlive a test, so reset every one a test may override.
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToRelatedPartyCheck(parentCompany))
+        .thenReturn(clearReply);
+    foreach plm:Assessmenttypevalues assessment in eddAssessments {
+        test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment(assessment))
+            .thenReturn(clearReply);
+    }
 }
 
 # Checks that the workflow failed at the given step.
@@ -104,8 +138,9 @@ function allStepsSoFarSucceed() returns error? {
     stubHappyPath();
     OnboardingResponse res = check handleOnboarding(sampleRequest);
     test:assertEquals(res.partyReference, "PTY-001");
-    test:assertEquals(res.status, "STEP_5_COMPLETED");
+    test:assertEquals(res.status, "STEP_7_COMPLETED");
     test:assertEquals(res.relatedParties, [{partyReference: "PTY-900", relationship: "PartyIsParentOfParty"}]);
+    test:assertEquals(res.dueDiligenceLevel, "CDD");
 }
 
 // ---------- Step 1 ----------
@@ -252,4 +287,113 @@ function step5BackendFailureStopsWorkflow() {
     stubHappyPath();
     test:when(retrieveLegalEntityMock).thenReturn(error("connection refused"));
     assertFailedAt(handleOnboarding(sampleRequest), "Step 5");
+}
+
+// ---------- Step 6 ----------
+
+@test:Config
+function step6MapsRelatedPartyCheck() {
+    plm:PartyRelationshipAdministrativePlan plan = mapToRelatedPartyCheck(parentCompany);
+    test:assertEquals(plan.PartyLife\-cycleMaintenanceTaskType, "RelatedPartyCheck");
+    test:assertEquals(plan.PartyLife\-cycleMaintenanceTask?.Task, "PartyIsParentOfParty:PTY-900");
+    test:assertEquals(plan.PartyRelationshipType, "PartyIsParentOfParty");
+}
+
+@test:Config
+function step6UnknownRelationshipIsLeftOut() {
+    plm:PartyRelationshipAdministrativePlan plan = mapToRelatedPartyCheck({partyReference: "PTY-901", relationship: "Unknown"});
+    test:assertEquals(plan.PartyLife\-cycleMaintenanceTask?.Task, "Unknown:PTY-901");
+    test:assertEquals(plan.PartyRelationshipType, ());
+}
+
+@test:Config
+function step6RelatedPartyNotClearStopsWorkflow() {
+    stubHappyPath();
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToRelatedPartyCheck(parentCompany))
+        .thenReturn(notClearReply);
+    OnboardingResponse|error res = handleOnboarding(sampleRequest);
+    assertFailedAt(res, "Step 6 (Related Parties) failed");
+    if res is error {
+        test:assertTrue(res.message().includes("PTY-900"), "error should name the related party");
+    }
+}
+
+@test:Config
+function step6NoRelatedPartiesPasses() returns error? {
+    stubHappyPath();
+    test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty").thenReturn(noAssociateReply);
+    // Any Step 6 call would fail, so passing proves no related party check was sent.
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToRelatedPartyCheck(parentCompany))
+        .thenReturn(notClearReply);
+    OnboardingResponse res = check handleOnboarding(sampleRequest);
+    test:assertEquals(res.status, "STEP_7_COMPLETED");
+}
+
+@test:Config
+function step6BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToRelatedPartyCheck(parentCompany))
+        .thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 6 (Related Parties) failed");
+}
+
+// ---------- Step 7 ----------
+
+@test:Config
+function step7MapsAssessment() {
+    plm:PartyRelationshipAdministrativePlan plan = mapToDueDiligenceAssessment("KYCAssessment");
+    test:assertEquals(plan.PartyLife\-cycleMaintenanceTaskType, "KYCAssessment");
+}
+
+@test:Config
+function step7StandardRiskRunsCdd() returns error? {
+    test:assertEquals(dueDiligenceAssessmentsFor("Standard"), ["KYCAssessment", "PEPAssessment", "AMLAssessment"]);
+    stubHappyPath();
+    // RiskAssessment is EDD only, so a failing one must not be called for Standard risk.
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment("RiskAssessment"))
+        .thenReturn(notClearReply);
+    OnboardingResponse res = check handleOnboarding(sampleRequest);
+    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.dueDiligenceLevel, "CDD");
+}
+
+@test:Config
+function step7HighRiskRunsEdd() returns error? {
+    test:assertEquals(dueDiligenceAssessmentsFor("High"),
+            ["KYCAssessment", "PEPAssessment", "AMLAssessment", "RiskAssessment"]);
+    test:assertEquals(dueDiligenceAssessmentsFor("Enhanced").length(), 4);
+    stubHappyPath();
+    OnboardingResponse res = check handleOnboarding(requestWithRisk("High"));
+    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.dueDiligenceLevel, "EDD");
+}
+
+@test:Config
+function step7HighRiskFailingRiskAssessmentStopsWorkflow() {
+    stubHappyPath();
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment("RiskAssessment"))
+        .thenReturn(notClearReply);
+    assertFailedAt(handleOnboarding(requestWithRisk("High")), "Step 7 (Due Diligence) failed: RiskAssessment");
+}
+
+@test:Config {dataProvider: cddAssessmentCases}
+function step7AssessmentNotClearStopsWorkflow(plm:Assessmenttypevalues assessment) {
+    stubHappyPath();
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment(assessment))
+        .thenReturn(notClearReply);
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 7 (Due Diligence) failed: " + assessment);
+}
+
+function cddAssessmentCases() returns map<[plm:Assessmenttypevalues]> => {
+    kyc: ["KYCAssessment"],
+    pep: ["PEPAssessment"],
+    aml: ["AMLAssessment"]
+};
+
+@test:Config
+function step7BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment("KYCAssessment"))
+        .thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 7 (Due Diligence) failed for KYCAssessment");
 }
