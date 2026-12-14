@@ -24,4 +24,13 @@ public type OnboardingRequest record {|
 public type OnboardingResponse record {|
     string partyReference;
     string status;
+    RelatedParty[] relatedParties;
+|};
+
+# A party linked to the customer, found in Step 4.
+public type RelatedParty record {|
+    # Reference of the linked party
+    string partyReference;
+    # BIAN relationship type, e.g. PartyIsParentOfParty
+    string relationship;
 |};

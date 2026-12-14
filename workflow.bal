@@ -1,5 +1,6 @@
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.plm;
+import corporate_onboarding_poc.partyref;
 
 function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|error {
 
@@ -33,7 +34,20 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
         }
     }
 
-    // Steps 4–9 will go here
+    // Step 4: Retrieve Corporate Customer Reference Data (related parties)
+    RelatedParty[] relatedParties = [];
+    foreach partyref:Party_Partyrelationshiptypevalues relType in relatedPartyTypes {
+        partyref:Associations|error association = retrieveAssociation(partyId, relType);
+        if association is error {
+            return error(string `Step 4 (Reference Data) failed for ${relType}: ${association.message()}`);
+        }
+        RelatedParty? related = toRelatedParty(association, relType);
+        if related is RelatedParty {
+            relatedParties.push(related);
+        }
+    }
 
-    return {partyReference: partyId, status: "STEP_3_COMPLETED"};
+    // Steps 5–9 will go here
+
+    return {partyReference: partyId, status: "STEP_4_COMPLETED", relatedParties};
 }

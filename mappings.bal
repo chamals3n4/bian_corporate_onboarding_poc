@@ -1,5 +1,6 @@
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
+import corporate_onboarding_poc.partyref;
 
 # Step 1: build the PartyRelationshipAdministrativePlan for PLM Initiate.
 #
@@ -71,4 +72,24 @@ function qualificationIdFor(plm:Assessmenttypevalues checkType) returns string =
 function isOnboardingRequestEligible(plm:Qualification qualification) returns boolean {
     string? result = qualification.QualificationTaskResult?.AssessmentResult;
     return result is string && result.toLowerAscii() == "eligible";
+}
+
+# Step 4 POC assumption: which BIAN link types count as related parties.
+# Each type is also used as the associations ID (same rule as Step 2).
+final partyref:Party_Partyrelationshiptypevalues[] & readonly relatedPartyTypes = [
+    "PartyIsParentOfParty",
+    "PartyActsOnBehalfOfParty"
+];
+
+# Step 4 result: turn one BIAN association into a related party, if there is one.
+#
+# + association - the RetrieveAssociations reply
+# + relationship - the link type that was asked for
+# + return - the related party, or () if the reply names no party
+function toRelatedParty(partyref:Associations association, string relationship) returns RelatedParty? {
+    string? ref = association.AssociateReference?.PartyReference;
+    if ref is () || ref == "" {
+        return ();
+    }
+    return {partyReference: ref, relationship};
 }

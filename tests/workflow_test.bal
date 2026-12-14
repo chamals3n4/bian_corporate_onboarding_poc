@@ -1,6 +1,7 @@
 import ballerina/test;
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.plm;
+import corporate_onboarding_poc.partyref;
 
 // ---------- Fakes for the BIAN calls ----------
 
@@ -12,6 +13,9 @@ test:MockFunction retrieveQualificationMock = new ();
 
 @test:Mock {functionName: "verifyDocument"}
 test:MockFunction verifyDocumentMock = new ();
+
+@test:Mock {functionName: "retrieveAssociation"}
+test:MockFunction retrieveAssociationMock = new ();
 
 // ---------- Sample data ----------
 
@@ -44,13 +48,21 @@ final docservices:DocumentServiceProcedure & readonly rejectedReply = {
     DocumentServiceProcedureDocumentServiceReference: {DocumentServiceOutcome: "Expired"}
 };
 
+final partyref:Associations & readonly parentCompanyReply = {
+    AssociateReference: {PartyReference: "PTY-900"},
+    AssociateType: "PartyIsParentOfParty"
+};
+
+final partyref:Associations & readonly noAssociateReply = {};
+
 # Every BIAN call succeeds. Tests change only the call they are testing.
 function stubHappyPath() {
     test:when(registerPartyMock).thenReturn(registeredReply);
     test:when(retrieveQualificationMock).thenReturn(eligibleReply);
     test:when(verifyDocumentMock).thenReturn(verifiedReply);
+    test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty").thenReturn(parentCompanyReply);
+    test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyActsOnBehalfOfParty").thenReturn(noAssociateReply);
 }
-
 # Checks that the workflow failed at the given step.
 function assertFailedAt(OnboardingResponse|error res, string stepPrefix) {
     test:assertTrue(res is error, "expected the workflow to fail");
@@ -66,7 +78,8 @@ function allStepsSoFarSucceed() returns error? {
     stubHappyPath();
     OnboardingResponse res = check handleOnboarding(sampleRequest);
     test:assertEquals(res.partyReference, "PTY-001");
-    test:assertEquals(res.status, "STEP_3_COMPLETED");
+    test:assertEquals(res.status, "STEP_4_COMPLETED");
+    test:assertEquals(res.relatedParties, [{partyReference: "PTY-900", relationship: "PartyIsParentOfParty"}]);
 }
 
 // ---------- Step 1 ----------
@@ -158,4 +171,29 @@ function step3NoDocumentsIsAnError() {
         documentReferences: []
     };
     assertFailedAt(handleOnboarding(noDocs), "Step 3");
+}
+
+// ---------- Step 4 ----------
+
+@test:Config
+function step4MapsAssociationToRelatedParty() {
+    test:assertEquals(toRelatedParty(parentCompanyReply, "PartyIsParentOfParty"),
+            {partyReference: "PTY-900", relationship: "PartyIsParentOfParty"});
+    test:assertEquals(toRelatedParty(noAssociateReply, "PartyActsOnBehalfOfParty"), ());
+}
+
+@test:Config
+function step4NoRelatedPartiesIsFine() returns error? {
+    stubHappyPath();
+    test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty").thenReturn(noAssociateReply);
+    OnboardingResponse res = check handleOnboarding(sampleRequest);
+    test:assertEquals(res.relatedParties.length(), 0);
+}
+
+@test:Config
+function step4BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty")
+        .thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 4");
 }

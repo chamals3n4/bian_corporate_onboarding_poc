@@ -1,5 +1,6 @@
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
+import corporate_onboarding_poc.partyref;
 
 # Step 1: BIAN Party Lifecycle Management - Initiate.
 #
@@ -26,4 +27,13 @@ function verifyDocument(docservices:DocumentServiceProcedure payload)
 # + return - the qualification record, or an error
 function retrieveQualification(string partyId, string qualificationId) returns plm:Qualification|error {
     return plmClient->/PartyLifecycleManagement/[partyId]/Qualification/[qualificationId]/Retrieve();
+}
+
+# Step 4: BIAN Party Reference Data Directory - Retrieve Associations.
+#
+# + partyId - party reference from Step 1
+# + associationId - which link to read (its type name)
+# + return - the association record, or an error
+function retrieveAssociation(string partyId, string associationId) returns partyref:Associations|error {
+    return partyRefClient->/PartyReferenceDataDirectory/[partyId]/Associations/[associationId]/Retrieve();
 }

@@ -52,7 +52,7 @@ Onboarding for New Customer*.
 | 1   | Register the company              | Party Lifecycle Management     | Done    |
 | 2   | Check that the request is eligible | Party Lifecycle Management     | Done    |
 | 3   | Verify the submitted documents    | Document Services              | Done    |
-| 4   | Retrieve related parties          | Party Reference Data Directory | Planned |
+| 4   | Retrieve related parties          | Party Reference Data Directory | Done |
 | 5   | Retrieve the legal structure      | Legal Entity Directory         | Planned |
 | 6   | Check related parties             | Party Lifecycle Management     | Planned |
 | 7   | Perform customer due diligence    | Party Lifecycle Management     | Planned |
