@@ -1,6 +1,7 @@
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.partyref;
+import corporate_onboarding_poc.legalentity;
 
 # Step 1: build the PartyRelationshipAdministrativePlan for PLM Initiate.
 #
@@ -92,4 +93,20 @@ function toRelatedParty(partyref:Associations association, string relationship) 
         return ();
     }
     return {partyReference: ref, relationship};
+}
+
+# Step 5 POC assumption: the legal entity directory ID is the party ID from Step 1.
+#
+# + partyId - party reference from Step 1
+# + return - the legal entity directory ID
+function legalEntityIdFor(string partyId) returns string => partyId;
+
+# Step 5 check: does the bank's legal entity record match the registration number the customer gave?
+#
+# + entry - the Legal Entity Directory reply
+# + registrationNumber - the registration number from the onboarding request
+# + return - true only if the record has the same registration number
+function matchesRegistration(legalentity:LegalEntityDirectoryEntry entry, string registrationNumber) returns boolean {
+    string? registered = entry.LegalEntityReference?.OrganisationIdentification?.OrganisationIdentification?.IdentifierValue;
+    return registered is string && registered == registrationNumber;
 }

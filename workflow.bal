@@ -1,6 +1,7 @@
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.partyref;
+import corporate_onboarding_poc.legalentity;
 
 function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|error {
 
@@ -47,7 +48,16 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
         }
     }
 
-    // Steps 5–9 will go here
+    // Step 5: Retrieve Corporate Customer Legal Structure (cross-check registration)
+    legalentity:LegalEntityDirectoryEntry|error legalEntity = retrieveLegalEntity(legalEntityIdFor(partyId));
+    if legalEntity is error {
+        return error("Step 5 (Legal Structure) failed: " + legalEntity.message());
+    }
+    if !matchesRegistration(legalEntity, req.registrationNumber) {
+        return error("Step 5 (Legal Structure) failed: registration number does not match the legal entity record");
+    }
 
-    return {partyReference: partyId, status: "STEP_4_COMPLETED", relatedParties};
+    // Steps 6–9 will go here
+
+    return {partyReference: partyId, status: "STEP_5_COMPLETED", relatedParties};
 }

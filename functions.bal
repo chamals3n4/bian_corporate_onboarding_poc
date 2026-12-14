@@ -1,6 +1,7 @@
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.partyref;
+import corporate_onboarding_poc.legalentity;
 
 # Step 1: BIAN Party Lifecycle Management - Initiate.
 #
@@ -36,4 +37,12 @@ function retrieveQualification(string partyId, string qualificationId) returns p
 # + return - the association record, or an error
 function retrieveAssociation(string partyId, string associationId) returns partyref:Associations|error {
     return partyRefClient->/PartyReferenceDataDirectory/[partyId]/Associations/[associationId]/Retrieve();
+}
+
+# Step 5: BIAN Legal Entity Directory — Retrieve.
+#
+# + legalEntityId - which legal entity record to read
+# + return - the legal entity record, or an error
+function retrieveLegalEntity(string legalEntityId) returns legalentity:LegalEntityDirectoryEntry|error {
+    return legalEntityClient->/LegalEntityDirectory/[legalEntityId]/Retrieve();
 }

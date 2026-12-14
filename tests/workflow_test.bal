@@ -1,7 +1,9 @@
-import ballerina/test;
 import corporate_onboarding_poc.docservices;
-import corporate_onboarding_poc.plm;
+import corporate_onboarding_poc.legalentity;
 import corporate_onboarding_poc.partyref;
+import corporate_onboarding_poc.plm;
+
+import ballerina/test;
 
 // ---------- Fakes for the BIAN calls ----------
 
@@ -16,6 +18,9 @@ test:MockFunction verifyDocumentMock = new ();
 
 @test:Mock {functionName: "retrieveAssociation"}
 test:MockFunction retrieveAssociationMock = new ();
+
+@test:Mock {functionName: "retrieveLegalEntity"}
+test:MockFunction retrieveLegalEntityMock = new ();
 
 // ---------- Sample data ----------
 
@@ -55,6 +60,25 @@ final partyref:Associations & readonly parentCompanyReply = {
 
 final partyref:Associations & readonly noAssociateReply = {};
 
+final legalentity:LegalEntityDirectoryEntry & readonly matchingLegalEntityReply = {
+    LegalEntityReference: {
+        OrganisationIdentification: {
+            OrganisationIdentificationType: "Certificateofincorporationnumber",
+            OrganisationIdentification: {IdentifierValue: "PV12345"}
+        },
+        OrganisationLegalStructure: "Corporation"
+    }
+};
+
+final legalentity:LegalEntityDirectoryEntry & readonly otherLegalEntityReply = {
+    LegalEntityReference: {
+        OrganisationIdentification: {
+            OrganisationIdentificationType: "Certificateofincorporationnumber",
+            OrganisationIdentification: {IdentifierValue: "PV99999"}
+        }
+    }
+};
+
 # Every BIAN call succeeds. Tests change only the call they are testing.
 function stubHappyPath() {
     test:when(registerPartyMock).thenReturn(registeredReply);
@@ -62,7 +86,9 @@ function stubHappyPath() {
     test:when(verifyDocumentMock).thenReturn(verifiedReply);
     test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty").thenReturn(parentCompanyReply);
     test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyActsOnBehalfOfParty").thenReturn(noAssociateReply);
+    test:when(retrieveLegalEntityMock).thenReturn(matchingLegalEntityReply);
 }
+
 # Checks that the workflow failed at the given step.
 function assertFailedAt(OnboardingResponse|error res, string stepPrefix) {
     test:assertTrue(res is error, "expected the workflow to fail");
@@ -78,7 +104,7 @@ function allStepsSoFarSucceed() returns error? {
     stubHappyPath();
     OnboardingResponse res = check handleOnboarding(sampleRequest);
     test:assertEquals(res.partyReference, "PTY-001");
-    test:assertEquals(res.status, "STEP_4_COMPLETED");
+    test:assertEquals(res.status, "STEP_5_COMPLETED");
     test:assertEquals(res.relatedParties, [{partyReference: "PTY-900", relationship: "PartyIsParentOfParty"}]);
 }
 
@@ -196,4 +222,34 @@ function step4BackendFailureStopsWorkflow() {
     test:when(retrieveAssociationMock).withArguments("PTY-001", "PartyIsParentOfParty")
         .thenReturn(error("connection refused"));
     assertFailedAt(handleOnboarding(sampleRequest), "Step 4");
+}
+
+// ---------- Step 5 ----------
+
+@test:Config
+function step5MatchesRegistrationNumber() {
+    test:assertTrue(matchesRegistration(matchingLegalEntityReply, "PV12345"));
+    test:assertFalse(matchesRegistration(otherLegalEntityReply, "PV12345"));
+}
+
+@test:Config
+function step5MismatchStopsWorkflow() {
+    stubHappyPath();
+    test:when(retrieveLegalEntityMock).thenReturn(otherLegalEntityReply);
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 5");
+}
+
+@test:Config
+function step5MissingRecordStopsWorkflow() {
+    stubHappyPath();
+    legalentity:LegalEntityDirectoryEntry emptyEntry = {};
+    test:when(retrieveLegalEntityMock).thenReturn(emptyEntry);
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 5");
+}
+
+@test:Config
+function step5BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(retrieveLegalEntityMock).thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 5");
 }
