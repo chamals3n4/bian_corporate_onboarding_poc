@@ -274,6 +274,29 @@ place.
     above `minimumCreditRating`.
 1.  Step 9 passes only when the legal compliance result is "Compliant".
 
+## Current limitations
+
+This is a proof of concept. The workflow is **synchronous, fail-fast and stateless**,
+which keeps it simple and easy to test, but has the following limitations.
+
+| Limitation | Effect | Planned improvement |
+| --- | --- | --- |
+| Any failure ends the workflow | A business rejection and a technical error (network issue, timeout, service down) both stop onboarding at that step | Retry technical errors; end only on business rejections |
+| No retries | A short network interruption ends the whole onboarding | Automatic retries with back-off |
+| Progress is not saved | If the service stops mid-way, onboarding restarts from Step 1, which can create duplicate records in BIAN services | Durable workflow that resumes from the last completed step |
+| No waiting for manual checks | A result such as "Pending" is treated as a failure | Wait for results that need manual review |
+| No human approvals | Enhanced Due Diligence cannot pause for senior management approval | Human tasks for approvals |
+| Same HTTP status for all failures | Rejections and system errors both return HTTP 500 | Separate responses for rejections and system errors |
+| Fixed bank policy | Document requirements and due diligence rules are in code; only the minimum credit rating is configurable | Bank policy in `Config.toml` |
+| Document types not checked | Only document references are sent; required document types are not enforced | Typed documents with required types per company type |
+| No BIAN services included | Calls fail with a connection error unless BIAN services run at the configured addresses | Demo environment with simulated BIAN services |
+
+> [!NOTE]
+> The planned durable version uses
+> [`ballerina/workflow`](https://ballerina.io/learn/write-a-workflow-with-ballerina/),
+> which saves progress after each step, retries failed calls, waits for manual
+> reviews and supports human approval tasks.
+
 ## Roadmap
 
 -   [x] Generate BIAN v14 clients for all onboarding services
