@@ -48,6 +48,12 @@ Every step follows the same pattern:
 1.  **Read** the reply and keep any results the next steps need.
 1.  **Move on** to the next step, or end the workflow if the step did not pass.
 
+> [!WARNING]
+> The workflow currently runs as a **synchronous, fail-fast orchestration**: all steps
+> run within one request, and any failure, whether a business rejection or a technical
+> error, ends the workflow immediately. Progress is not saved and failed calls are not
+> retried. See [Current limitations](#current-limitations).
+
 ## The onboarding steps
 
 The steps follow the BIAN business scenario *Initiate Corporate Customer
