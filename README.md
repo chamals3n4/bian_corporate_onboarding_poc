@@ -1,13 +1,14 @@
 # Corporate Customer Onboarding
 
-A hand-built **Ballerina** implementation of the **BIAN v14** business scenario
-*Initiate Corporate Customer Onboarding for New Customer*.
+A reference implementation of the **BIAN v14** business scenario
+*Initiate Corporate Customer Onboarding for New Customer*, built as a
+**Ballerina** template.
 
 A BIAN workflow describes how several BIAN service domains work together to
-complete one banking journey. This repository builds one such workflow by hand,
-end to end, as a reusable template: it calls the official BIAN APIs in the
-order the scenario defines. The goal is to learn the patterns that every BIAN
-workflow shares, so that building workflows can later be automated.
+complete one banking journey. This repository implements one such workflow end
+to end: it calls the official BIAN APIs in the order the scenario defines. It
+captures the patterns that BIAN workflows share, so that it can serve as a
+template for building other workflows.
 
 When a company asks to become a customer of a bank, the bank runs a defined
 onboarding process before accepting it: registering the company, checking its
