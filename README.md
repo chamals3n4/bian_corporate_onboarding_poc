@@ -62,8 +62,8 @@ Onboarding for New Customer*.
 | 5   | Retrieve the legal structure      | Legal Entity Directory         | Done    |
 | 6   | Check related parties             | Party Lifecycle Management     | Done    |
 | 7   | Perform customer due diligence    | Party Lifecycle Management     | Done    |
-| 8   | Run the credit process            | Customer Credit Rating         | Planned |
-| 9   | Run the legal process             | Legal Compliance               | Planned |
+| 8   | Run the credit process            | Customer Credit Rating         | Done    |
+| 9   | Run the legal process             | Legal Compliance               | Done    |
 
 ### What each built step does
 
@@ -83,6 +83,19 @@ document service for verification, one document at a time.
 
 *Stops if:* no documents were submitted, or any document is not "Verified".
 
+**Step 4: Retrieve related parties.** Asks the bank's party reference data for
+the parties linked to the company: its parent company and anyone who acts on
+its behalf. Each party found is kept and checked in Step 6. Finding none is
+fine.
+
+*Stops if:* the service is unavailable.
+
+**Step 5: Retrieve the legal structure.** Reads the company's record in the
+bank's legal entity directory and checks that its registration number matches
+the one in the request.
+
+*Stops if:* the record is missing or the registration numbers do not match.
+
 **Step 6: Check related parties.** Sends a check to the bank for each related
 party found in Step 4 (for example, a parent company). Passes straight through
 when the company has no related parties.
@@ -94,6 +107,19 @@ when the company has no related parties.
 a risk assessment (Enhanced Due Diligence).
 
 *Stops if:* any assessment's result is not "Clear".
+
+**Step 8: Run the credit process.** Asks the bank's credit rating service for
+the company's credit rating (for example, `BBB`) and compares it with the
+lowest rating the bank accepts (`minimumCreditRating`, default `BB`).
+
+*Stops if:* no rating is returned, the rating is not on the rating scale, or it
+is below the minimum.
+
+**Step 9: Run the legal process.** Asks the bank's legal compliance service to
+check the company against the laws of its jurisdiction of incorporation. When
+this step passes, onboarding is complete.
+
+*Stops if:* the result is not "Compliant".
 
 ## About BIAN
 
@@ -179,11 +205,12 @@ A successful response looks like this:
 ```json
 {
   "partyReference": "PTY-001",
-  "status": "STEP_7_COMPLETED",
+  "status": "COMPLETED",
   "relatedParties": [
     {"partyReference": "PTY-900", "relationship": "PartyIsParentOfParty"}
   ],
-  "dueDiligenceLevel": "CDD"
+  "dueDiligenceLevel": "CDD",
+  "creditRating": "BBB"
 }
 ```
 
@@ -191,11 +218,16 @@ A successful response looks like this:
 
 Default settings can be changed in a `Config.toml` file without changing code.
 
-| Setting          | Default                 | Purpose                             |
-| ---------------- | ----------------------- | ----------------------------------- |
-| `servicePort`    | `9080`                  | Port of this service                |
-| `plmUrl`         | `http://localhost:9093` | Party Lifecycle Management service  |
-| `docServicesUrl` | `http://localhost:9095` | Document Services service           |
+| Setting               | Default                 | Purpose                                 |
+| --------------------- | ----------------------- | --------------------------------------- |
+| `servicePort`         | `9080`                  | Port of this service                    |
+| `plmUrl`              | `http://localhost:9093` | Party Lifecycle Management service      |
+| `docServicesUrl`      | `http://localhost:9095` | Document Services service               |
+| `partyRefUrl`         | `http://localhost:9094` | Party Reference Data Directory service  |
+| `legalEntityUrl`      | `http://localhost:9093` | Legal Entity Directory service          |
+| `creditRatingUrl`     | `http://localhost:9097` | Customer Credit Rating service          |
+| `legalComplianceUrl`  | `http://localhost:9098` | Legal Compliance service                |
+| `minimumCreditRating` | `BB`                    | Lowest credit rating accepted in Step 8 |
 
 ### Regenerate a BIAN client
 
@@ -231,12 +263,15 @@ place.
 1.  Step 7 runs Customer Due Diligence (KYC, PEP and AML assessments) for
     every company, and adds a risk assessment (Enhanced Due Diligence) when
     the risk class is "Enhanced" or "High".
+1.  Credit ratings use the scale AAA, AA, A, BBB, BB, B, CCC, CC, C, D (best
+    to worst). Step 8 passes only when the rating is on this scale and at or
+    above `minimumCreditRating`.
+1.  Step 9 passes only when the legal compliance result is "Compliant".
 
 ## Roadmap
 
 -   [x] Generate BIAN v14 clients for all onboarding services
--   [x] Steps 1 to 3 with tests
--   [ ] Steps 4 to 9
+-   [x] All 9 onboarding steps with tests
 -   [ ] Configurable bank policy, for example required documents and
     due diligence levels per risk class
 -   [ ] Detailed responses with the results of every step

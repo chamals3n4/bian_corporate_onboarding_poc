@@ -2,6 +2,8 @@ import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.partyref;
 import corporate_onboarding_poc.legalentity;
+import corporate_onboarding_poc.creditrating;
+import corporate_onboarding_poc.legalcompliance;
 
 function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|error {
 
@@ -80,7 +82,32 @@ function handleOnboarding(OnboardingRequest req) returns OnboardingResponse|erro
         }
     }
 
-    // Steps 8–9 will go here
+    // Step 8: Conduct Credit Process (rating must meet the configured minimum)
+    creditrating:CustomerCreditRatingState|error ratingReply = initiateCreditRating(mapToCreditRatingRequest(partyId));
+    if ratingReply is error {
+        return error("Step 8 (Credit Process) failed: " + ratingReply.message());
+    }
+    string|error creditRating = extractCreditRating(ratingReply);
+    if creditRating is error {
+        return error("Step 8 (Credit Process) failed: " + creditRating.message());
+    }
+    boolean|error meetsMinimum = meetsMinimumCreditRating(creditRating, minimumCreditRating);
+    if meetsMinimum is error {
+        return error("Step 8 (Credit Process) failed: " + meetsMinimum.message());
+    }
+    if !meetsMinimum {
+        return error(string `Step 8 (Credit Process) failed: credit rating ${creditRating} is not on the scale or is below the minimum ${minimumCreditRating}`);
+    }
 
-    return {partyReference: partyId, status: "STEP_7_COMPLETED", relatedParties, dueDiligenceLevel};
+    // Step 9: Conduct Legal Process (compliance check in the jurisdiction of incorporation)
+    legalcompliance:LegalComplianceAssessment|error compliance =
+        evaluateLegalCompliance(mapToLegalComplianceCheck(partyId, req.jurisdictionOfIncorporation));
+    if compliance is error {
+        return error("Step 9 (Legal Process) failed: " + compliance.message());
+    }
+    if !isLegallyCompliant(compliance) {
+        return error("Step 9 (Legal Process) failed: customer is not compliant");
+    }
+
+    return {partyReference: partyId, status: "COMPLETED", relatedParties, dueDiligenceLevel, creditRating};
 }

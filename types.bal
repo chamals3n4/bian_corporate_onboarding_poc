@@ -23,11 +23,13 @@ public type OnboardingRequest record {|
 # + status - Final status of the onboarding workflow
 # + relatedParties - Parties linked to the customer, found in Step 4 and checked in Step 6
 # + dueDiligenceLevel - Due diligence level applied in Step 7: "CDD" or "EDD"
+# + creditRating - Credit rating returned in Step 8, e.g. "BBB"
 public type OnboardingResponse record {|
     string partyReference;
     string status;
     RelatedParty[] relatedParties;
     DueDiligenceLevel dueDiligenceLevel;
+    string creditRating;
 |};
 
 # Due diligence level applied in Step 7: Customer Due Diligence or Enhanced Due Diligence.

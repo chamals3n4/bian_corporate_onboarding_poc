@@ -2,6 +2,8 @@ import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.partyref;
 import corporate_onboarding_poc.legalentity;
+import corporate_onboarding_poc.creditrating;
+import corporate_onboarding_poc.legalcompliance;
 
 # Step 1: BIAN Party Lifecycle Management - Initiate.
 #
@@ -54,4 +56,22 @@ function retrieveLegalEntity(string legalEntityId) returns legalentity:LegalEnti
 function updatePartyLifecycle(string partyId, plm:PartyRelationshipAdministrativePlan payload)
         returns plm:PartyRelationshipAdministrativePlan|error {
     return plmClient->/PartyLifecycleManagement/[partyId]/Update.put(payload);
+}
+
+# Step 8: BIAN Customer Credit Rating - Initiate.
+#
+# + payload - the credit rating request
+# + return - the BIAN reply with the rating, or an error
+function initiateCreditRating(creditrating:CustomerCreditRatingState payload)
+        returns creditrating:CustomerCreditRatingState|error {
+    return creditRatingClient->/CustomerCreditRating/Initiate.post(payload);
+}
+
+# Step 9: BIAN Legal Compliance - Evaluate.
+#
+# + payload - the legal compliance check
+# + return - the BIAN reply with the assessment result, or an error
+function evaluateLegalCompliance(legalcompliance:LegalComplianceAssessment payload)
+        returns legalcompliance:LegalComplianceAssessment|error {
+    return legalComplianceClient->/LegalCompliance/Evaluate.post(payload);
 }

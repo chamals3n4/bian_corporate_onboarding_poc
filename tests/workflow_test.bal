@@ -1,4 +1,6 @@
+import corporate_onboarding_poc.creditrating;
 import corporate_onboarding_poc.docservices;
+import corporate_onboarding_poc.legalcompliance;
 import corporate_onboarding_poc.legalentity;
 import corporate_onboarding_poc.partyref;
 import corporate_onboarding_poc.plm;
@@ -24,6 +26,12 @@ test:MockFunction retrieveLegalEntityMock = new ();
 
 @test:Mock {functionName: "updatePartyLifecycle"}
 test:MockFunction updatePartyLifecycleMock = new ();
+
+@test:Mock {functionName: "initiateCreditRating"}
+test:MockFunction initiateCreditRatingMock = new ();
+
+@test:Mock {functionName: "evaluateLegalCompliance"}
+test:MockFunction evaluateLegalComplianceMock = new ();
 
 // ---------- Sample data ----------
 
@@ -92,6 +100,22 @@ final plm:PartyRelationshipAdministrativePlan & readonly notClearReply = {
 
 final RelatedParty & readonly parentCompany = {partyReference: "PTY-900", relationship: "PartyIsParentOfParty"};
 
+# A credit rating reply with the given rating.
+#
+# + rating - the rating to return, e.g. "BBB"
+# + return - the Customer Credit Rating reply
+function ratingReply(string rating) returns creditrating:CustomerCreditRatingState => {
+    CustomerCreditRatingRecord: {CustomerRatingValue: rating}
+};
+
+# A legal compliance reply with the given result.
+#
+# + result - the assessment result to return, e.g. "Compliant"
+# + return - the Legal Compliance reply
+function complianceReply(string result) returns legalcompliance:LegalComplianceAssessment => {
+    LegalAssessmentResult: {AssessmentResult: result}
+};
+
 # A sample request with the given risk class.
 #
 # + riskClassification - the risk class to use
@@ -121,6 +145,8 @@ function stubHappyPath() {
         test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment(assessment))
             .thenReturn(clearReply);
     }
+    test:when(initiateCreditRatingMock).thenReturn(ratingReply("BBB"));
+    test:when(evaluateLegalComplianceMock).thenReturn(complianceReply("Compliant"));
 }
 
 # Checks that the workflow failed at the given step.
@@ -138,9 +164,10 @@ function allStepsSoFarSucceed() returns error? {
     stubHappyPath();
     OnboardingResponse res = check handleOnboarding(sampleRequest);
     test:assertEquals(res.partyReference, "PTY-001");
-    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.status, "COMPLETED");
     test:assertEquals(res.relatedParties, [{partyReference: "PTY-900", relationship: "PartyIsParentOfParty"}]);
     test:assertEquals(res.dueDiligenceLevel, "CDD");
+    test:assertEquals(res.creditRating, "BBB");
 }
 
 // ---------- Step 1 ----------
@@ -326,7 +353,7 @@ function step6NoRelatedPartiesPasses() returns error? {
     test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToRelatedPartyCheck(parentCompany))
         .thenReturn(notClearReply);
     OnboardingResponse res = check handleOnboarding(sampleRequest);
-    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.status, "COMPLETED");
 }
 
 @test:Config
@@ -353,7 +380,7 @@ function step7StandardRiskRunsCdd() returns error? {
     test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment("RiskAssessment"))
         .thenReturn(notClearReply);
     OnboardingResponse res = check handleOnboarding(sampleRequest);
-    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.status, "COMPLETED");
     test:assertEquals(res.dueDiligenceLevel, "CDD");
 }
 
@@ -364,7 +391,7 @@ function step7HighRiskRunsEdd() returns error? {
     test:assertEquals(dueDiligenceAssessmentsFor("Enhanced").length(), 4);
     stubHappyPath();
     OnboardingResponse res = check handleOnboarding(requestWithRisk("High"));
-    test:assertEquals(res.status, "STEP_7_COMPLETED");
+    test:assertEquals(res.status, "COMPLETED");
     test:assertEquals(res.dueDiligenceLevel, "EDD");
 }
 
@@ -396,4 +423,112 @@ function step7BackendFailureStopsWorkflow() {
     test:when(updatePartyLifecycleMock).withArguments("PTY-001", mapToDueDiligenceAssessment("KYCAssessment"))
         .thenReturn(error("connection refused"));
     assertFailedAt(handleOnboarding(sampleRequest), "Step 7 (Due Diligence) failed for KYCAssessment");
+}
+
+// ---------- Step 8 ----------
+
+@test:Config
+function step8MapsCreditRatingRequest() {
+    creditrating:CustomerCreditRatingState request = mapToCreditRatingRequest("PTY-001");
+    test:assertEquals(request.CustomerReference?.PartyReference, "PTY-001");
+    test:assertEquals(request.CreditRatingAssessmentType, "Rating");
+}
+
+@test:Config
+function step8MeetsMinimumCreditRating() returns error? {
+    test:assertTrue(check meetsMinimumCreditRating("AAA", "BB"));
+    test:assertTrue(check meetsMinimumCreditRating("BB", "BB"));
+    test:assertFalse(check meetsMinimumCreditRating("B", "BB"));
+    test:assertFalse(check meetsMinimumCreditRating("XYZ", "BB"));
+    test:assertTrue(meetsMinimumCreditRating("BB", "Z") is error, "a minimum off the scale must be an error");
+}
+
+@test:Config
+function step8StartupCheckRejectsBadMinimum() returns error? {
+    test:assertEquals(check creditRatingRankOf("AAA"), 0);
+    test:assertEquals(check creditRatingRankOf("BB"), 4);
+    test:assertTrue(creditRatingRankOf("Z") is error, "a minimum off the scale must be rejected");
+}
+
+@test:Config
+function step8RatingAtMinimumPasses() returns error? {
+    stubHappyPath();
+    test:when(initiateCreditRatingMock).thenReturn(ratingReply("BB"));
+    OnboardingResponse res = check handleOnboarding(sampleRequest);
+    test:assertEquals(res.status, "COMPLETED");
+    test:assertEquals(res.creditRating, "BB");
+}
+
+@test:Config
+function step8RatingBelowMinimumStopsWorkflow() {
+    stubHappyPath();
+    test:when(initiateCreditRatingMock).thenReturn(ratingReply("CCC"));
+    OnboardingResponse|error res = handleOnboarding(sampleRequest);
+    assertFailedAt(res, "Step 8 (Credit Process) failed");
+    if res is error {
+        test:assertTrue(res.message().includes("CCC") && res.message().includes("BB"),
+                "error should name the rating and the minimum: " + res.message());
+    }
+}
+
+@test:Config
+function step8MissingRatingStopsWorkflow() {
+    stubHappyPath();
+    creditrating:CustomerCreditRatingState emptyReply = {};
+    test:when(initiateCreditRatingMock).thenReturn(emptyReply);
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 8 (Credit Process) failed");
+}
+
+@test:Config
+function step8UnknownRatingStopsWorkflow() {
+    stubHappyPath();
+    test:when(initiateCreditRatingMock).thenReturn(ratingReply("XYZ"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 8 (Credit Process) failed");
+}
+
+@test:Config
+function step8BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(initiateCreditRatingMock).thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 8 (Credit Process) failed");
+}
+
+// ---------- Step 9 ----------
+
+@test:Config
+function step9MapsLegalComplianceCheck() {
+    legalcompliance:LegalComplianceAssessment assessment = mapToLegalComplianceCheck("PTY-001", "LK");
+    test:assertEquals(assessment.LegalAssessmentType, "ComplianceCheck");
+    test:assertEquals(assessment.CustomerReference?.PartyReference, "PTY-001");
+    test:assertEquals(assessment.JurisdictionReference?.Jurisdiction, "LK");
+}
+
+@test:Config
+function step9CompliantPasses() returns error? {
+    stubHappyPath();
+    test:when(evaluateLegalComplianceMock).thenReturn(complianceReply("compliant"));
+    OnboardingResponse res = check handleOnboarding(sampleRequest);
+    test:assertEquals(res.status, "COMPLETED");
+}
+
+@test:Config
+function step9NotCompliantStopsWorkflow() {
+    stubHappyPath();
+    test:when(evaluateLegalComplianceMock).thenReturn(complianceReply("NonCompliant"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 9 (Legal Process) failed");
+}
+
+@test:Config
+function step9MissingResultStopsWorkflow() {
+    stubHappyPath();
+    legalcompliance:LegalComplianceAssessment emptyReply = {};
+    test:when(evaluateLegalComplianceMock).thenReturn(emptyReply);
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 9 (Legal Process) failed");
+}
+
+@test:Config
+function step9BackendFailureStopsWorkflow() {
+    stubHappyPath();
+    test:when(evaluateLegalComplianceMock).thenReturn(error("connection refused"));
+    assertFailedAt(handleOnboarding(sampleRequest), "Step 9 (Legal Process) failed");
 }

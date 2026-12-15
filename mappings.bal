@@ -2,6 +2,8 @@ import corporate_onboarding_poc.plm;
 import corporate_onboarding_poc.docservices;
 import corporate_onboarding_poc.partyref;
 import corporate_onboarding_poc.legalentity;
+import corporate_onboarding_poc.creditrating;
+import corporate_onboarding_poc.legalcompliance;
 
 # Step 1: build the PartyRelationshipAdministrativePlan for PLM Initiate.
 #
@@ -167,3 +169,75 @@ function mapToDueDiligenceAssessment(plm:Assessmenttypevalues assessment)
         returns plm:PartyRelationshipAdministrativePlan => {
     PartyLife\-cycleMaintenanceTaskType: assessment
 };
+
+# Step 8: build the credit rating request for Customer Credit Rating Initiate.
+#
+# + partyId - party reference from Step 1
+# + return - the BIAN CustomerCreditRatingState to send
+function mapToCreditRatingRequest(string partyId) returns creditrating:CustomerCreditRatingState => {
+    CustomerReference: {PartyReference: partyId},
+    CreditRatingAssessmentType: "Rating"
+};
+
+# Step 8 result: the customer's credit rating.
+#
+# + result - the Customer Credit Rating reply
+# + return - the rating (e.g. "BBB"), or an error if the reply has none
+function extractCreditRating(creditrating:CustomerCreditRatingState result) returns string|error {
+    string? rating = result.CustomerCreditRatingRecord?.CustomerRatingValue;
+    if rating is () || rating == "" {
+        return error("no CustomerCreditRatingRecord.CustomerRatingValue in response");
+    }
+    return rating;
+}
+
+# Step 8 POC assumption: the credit rating scale, best to worst.
+# BIAN v14 does not define rating values. See CLAUDE.md, POC assumptions.
+final string[] & readonly creditRatingScale = ["AAA", "AA", "A", "BBB", "BB", "B", "CCC", "CC", "C", "D"];
+
+# Step 8 policy check: the position of a minimum credit rating on the scale (0 is best).
+# Also used at startup to reject a bad minimumCreditRating in Config.toml.
+#
+# + minimum - the lowest rating the bank accepts
+# + return - its position on the scale, or an error naming the valid ratings
+function creditRatingRankOf(string minimum) returns int|error {
+    int? rank = creditRatingScale.indexOf(minimum);
+    if rank is () {
+        return error(string `minimum credit rating "${minimum}" is not on the rating scale ${creditRatingScale.toString()}`);
+    }
+    return rank;
+}
+
+# Step 8 check: is the rating on the scale and at or above the minimum?
+#
+# + rating - the customer's credit rating
+# + minimum - the lowest rating the bank accepts
+# + return - true only if the rating is on the scale and not worse than the minimum,
+# or an error if the minimum is not on the scale
+function meetsMinimumCreditRating(string rating, string minimum) returns boolean|error {
+    int minimumRank = check creditRatingRankOf(minimum);
+    int? ratingRank = creditRatingScale.indexOf(rating);
+    return ratingRank is int && ratingRank <= minimumRank;
+}
+
+# Step 9: build the legal compliance check for Legal Compliance Evaluate.
+#
+# + partyId - party reference from Step 1
+# + jurisdiction - jurisdiction of incorporation from the onboarding request
+# + return - the BIAN LegalComplianceAssessment to send
+function mapToLegalComplianceCheck(string partyId, string jurisdiction)
+        returns legalcompliance:LegalComplianceAssessment => {
+    LegalAssessmentType: "ComplianceCheck",
+    CustomerReference: {PartyReference: partyId},
+    JurisdictionReference: {Jurisdiction: jurisdiction}
+};
+
+# Step 9 result: is the customer legally compliant?
+# POC assumption: AssessmentResult must be "Compliant" (BIAN v14 gives no fixed list).
+#
+# + result - the Legal Compliance reply
+# + return - true only if the result is "Compliant"
+function isLegallyCompliant(legalcompliance:LegalComplianceAssessment result) returns boolean {
+    string? outcome = result.LegalAssessmentResult?.AssessmentResult;
+    return outcome is string && outcome.toLowerAscii() == "compliant";
+}
