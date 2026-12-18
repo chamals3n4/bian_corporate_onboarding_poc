@@ -40,7 +40,7 @@ application) and the bank's BIAN services. It does not run the checks itself:
 it orchestrates them. For each step, it calls the right BIAN service, reads the
 result, and moves the onboarding forward to the next step.
 
-<img src="docs/images/bian-onboarding.png" alt="BIAN corporate customer onboarding workflow" width="700">
+<img src="docs/images/bian-onboarding.png" alt="BIAN corporate customer onboarding workflow" width="100%">
 
 Every step follows the same pattern:
 
