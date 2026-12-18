@@ -1,4 +1,4 @@
-# Corporate Customer Onboarding
+# BIAN - Corporate Customer Onboarding POC
 
 A reference implementation of the **BIAN v14** business scenario
 *Initiate Corporate Customer Onboarding for New Customer*, built as a
